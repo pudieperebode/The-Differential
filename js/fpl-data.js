@@ -97,7 +97,8 @@ const RECENT_GAMEWEEKS = 4;
  * Set-piece takers come from player data in bootstrap, so the set-piece
  * notes endpoint isn't fetched here.
  */
-export async function loadDashboardData() {
+export async function loadDashboardData(onProgress = () => {}) {
+  onProgress('Loading players and fixtures…');
   const [bootstrap, fixtures] = await Promise.all([
     getBootstrapData(),
     getFixtures(),
@@ -105,6 +106,7 @@ export async function loadDashboardData() {
 
   // Recent minutes are a nice-to-have: if any gameweek fails to load, the
   // model falls back to season-long start rates instead of breaking the page.
+  onProgress('Checking who has been starting lately…');
   const recentEventIds = bootstrap.events
     .filter((e) => e.finished)
     .slice(-RECENT_GAMEWEEKS)

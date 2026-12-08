@@ -45,7 +45,10 @@ const STORAGE_KEY_TEAM_ID = 'fpl_dashboard_team_id';
 const STORAGE_KEY_THEME = 'fpl_dashboard_theme';
 const STORAGE_KEY_LEAGUE = 'fpl_dashboard_league_id';
 
+// Page state is declared up here because wireUpPages() runs at startup,
+// before the rest of the file has been evaluated.
 const PAGES = ['dashboard', 'table', 'guide'];
+let currentPage = null;
 
 let bootstrap, fixtures, model;
 let teamsById, playersByName;
@@ -80,9 +83,24 @@ function escapeHtml(value) {
 function showPage(scrollToTop) {
   const requested = window.location.hash.replace('#', '');
   const page = PAGES.includes(requested) ? requested : 'dashboard';
+  if (page === currentPage) return;
+
+  // Slide in from the right when moving right along the menu, from the
+  // left when going back. The first page shown just fades in.
+  const direction = currentPage === null ? 'none'
+    : PAGES.indexOf(page) > PAGES.indexOf(currentPage) ? 'forward' : 'back';
+  currentPage = page;
 
   document.querySelectorAll('.page').forEach((el) => {
-    el.hidden = el.dataset.page !== page;
+    const isTarget = el.dataset.page === page;
+    el.hidden = !isTarget;
+    if (isTarget) {
+      el.dataset.enter = direction;
+      // Restart the entrance animation even if this page was shown before.
+      el.classList.remove('is-entering');
+      void el.offsetWidth;
+      el.classList.add('is-entering');
+    }
   });
   document.querySelectorAll('.page-nav-link').forEach((link) => {
     if (link.dataset.page === page) link.setAttribute('aria-current', 'page');
@@ -110,36 +128,70 @@ function wireUpThemeToggle() {
   });
 }
 
+// ---------------------------------------------------------------------
+// Loading screen
+// ---------------------------------------------------------------------
+
+function setLoaderStatus(text) {
+  const el = document.getElementById('app-loader-status');
+  if (el) el.textContent = text;
+}
+
+function hideLoader() {
+  const loader = document.getElementById('app-loader');
+  if (!loader) return;
+  loader.classList.add('is-done');
+  document.body.classList.remove('is-loading');
+  // Remove it once the fade has finished (or straight away if there's no
+  // transition, e.g. reduced motion).
+  const remove = () => loader.remove();
+  loader.addEventListener('transitionend', remove, { once: true });
+  setTimeout(remove, 600);
+}
+
+// Lets the browser paint the latest loader status before heavy work.
+function nextFrame() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 async function init() {
   try {
     let liveByEvent;
-    ({ bootstrap, fixtures, liveByEvent } = await loadDashboardData());
+    ({ bootstrap, fixtures, liveByEvent } = await loadDashboardData(setLoaderStatus));
+    setLoaderStatus('Working out expected points…');
+    await nextFrame();
     // Score every player once; all sections below read from this.
     model = buildModel(bootstrap, fixtures, liveByEvent);
   } catch (err) {
     document.querySelector('.wrap').innerHTML =
-      `<p class="empty-text">Couldn't load FPL data right now (${err.message}). Try refreshing.</p>`;
+      `<p class="empty-text">Couldn't load FPL data right now (${escapeHtml(err.message)}). Try refreshing.</p>`;
+    hideLoader();
     return;
   }
 
   teamsById = new Map(bootstrap.teams.map((t) => [t.id, t]));
   playersByName = new Map(bootstrap.elements.map((p) => [`${p.first_name} ${p.second_name}`, p]));
 
-  renderMasthead();
-  renderGreeting();
-  renderFixtureTicker();
-  renderLeagueTable();
-  wireUpTableFilters();
-  renderDifferentials();
-  renderSetPieceTakers();
-  renderCleanSheetWatch();
-  renderRecommendations();
-  renderFixtureSwingPicks();
-  renderPriceWatch(); // re-rendered with your squad highlighted once it loads
-  renderMySquad();
-  populatePlayerList();
-  wireUpLookup();
-  wireUpPlayerModal();
+  try {
+    renderMasthead();
+    renderGreeting();
+    renderFixtureTicker();
+    renderLeagueTable();
+    wireUpTableFilters();
+    renderDifferentials();
+    renderSetPieceTakers();
+    renderCleanSheetWatch();
+    renderRecommendations();
+    renderFixtureSwingPicks();
+    renderPriceWatch(); // re-rendered with your squad highlighted once it loads
+    renderMySquad();
+    populatePlayerList();
+    wireUpLookup();
+    wireUpPlayerModal();
+  } finally {
+    // Always reveal the page, even if one section failed to render.
+    hideLoader();
+  }
 }
 
 // ---------------------------------------------------------------------

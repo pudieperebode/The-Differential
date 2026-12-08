@@ -10,7 +10,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body>
+<body class="is-loading">
+
+  <!-- Loading screen: shown until the FPL data is loaded, then faded out by app.js -->
+  <div class="app-loader" id="app-loader" role="status" aria-live="polite">
+    <div class="app-loader-inner">
+      <div class="app-loader-pitch" aria-hidden="true">
+        <span class="app-loader-ball"></span>
+      </div>
+      <p class="app-loader-title">The Differential</p>
+      <p class="app-loader-status" id="app-loader-status">Loading…</p>
+    </div>
+  </div>
 
   <header class="masthead">
     <div class="masthead-inner">
@@ -276,6 +287,14 @@
     </div>
   </div>
 
+  <script>
+    // If loading stalls (slow connection, or the FPL API is down), say so
+    // instead of leaving the loader spinning forever.
+    setTimeout(function () {
+      var status = document.getElementById('app-loader-status');
+      if (status) status.textContent = 'Taking longer than usual… try refreshing the page.';
+    }, 20000);
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
