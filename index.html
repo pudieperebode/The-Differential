@@ -46,206 +46,218 @@
 
   <div class="wrap">
 
-    <section id="section-fixture-swing">
-      <h2 class="section-label">Fixture Swing Picks</h2>
-      <p class="section-note">Teams whose next 3 gameweeks are at least 10% kinder than facing average opponents (judged on expected goals for and against, no blanks), easiest first — a genuine run worth targeting, not just one good match.</p>
-      <div id="fixture-swing-container">
-        <p class="loading-text">Loading…</p>
-      </div>
-    </section>
+    <nav class="page-nav" aria-label="Pages">
+      <a href="#dashboard" class="page-nav-link" data-page="dashboard">Dashboard</a>
+      <a href="#table" class="page-nav-link" data-page="table">Table &amp; Prices</a>
+      <a href="#guide" class="page-nav-link" data-page="guide">How It Works</a>
+    </nav>
 
-    <section id="section-recommendations">
-      <h2 class="section-label">Players to Target</h2>
-      <p class="section-note">Ranked by expected points over the next 5 gameweeks — built from xG, xA, clean sheet odds, defensive contributions and recent starts. An estimate, not a guarantee. Injury doubts are excluded here.</p>
-      <div id="recommendations-container">
-        <p class="loading-text">Loading recommendations…</p>
-      </div>
-    </section>
+    <div class="page" data-page="dashboard">
+      <section id="section-fixture-swing">
+        <h2 class="section-label">Fixture Swing Picks</h2>
+        <p class="section-note">Teams whose next 3 gameweeks are at least 10% kinder than facing average opponents (judged on expected goals for and against, no blanks), easiest first — a genuine run worth targeting, not just one good match.</p>
+        <div id="fixture-swing-container">
+          <p class="loading-text">Loading…</p>
+        </div>
+      </section>
 
-    <section id="section-strategy-notes">
-      <h2 class="section-label">Strategy Notes</h2>
-      <div class="strategy-card">
-        <ul class="strategy-list">
-          <li>Judge a player on their fixture run over the next 3–6 Gameweeks, not one big haul or one blank.</li>
-          <li>Avoid a -4 point transfer hit unless it's for an injury or suspension — it rarely pays off otherwise.</li>
-          <li>Wait for team news close to the Friday/Saturday deadline before transferring, unless chasing a price change.</li>
-          <li>Only back a low-ownership differential if their underlying stats and fixtures actually support it.</li>
-          <li>Prioritize nailed-on starters over higher-ceiling players who are rotation risks.</li>
-          <li>Save your Wildcard for a genuine squad overhaul, not a few bad picks.</li>
-        </ul>
-        <p class="strategy-chip-note">2026/27 chip rules: 8 chips total — one Wildcard, Free Hit, Bench Boost, and Triple Captain per half of the season. The first set must be used before the Gameweek 19 deadline and does not carry over.</p>
-      </div>
-    </section>
+      <section id="section-recommendations">
+        <h2 class="section-label">Players to Target</h2>
+        <p class="section-note">Ranked by expected points over the next 5 gameweeks — built from xG, xA, clean sheet odds, defensive contributions and recent starts. An estimate, not a guarantee. Injury doubts are excluded here.</p>
+        <div id="recommendations-container">
+          <p class="loading-text">Loading recommendations…</p>
+        </div>
+      </section>
 
-    <section id="section-my-squad">
-      <h2 class="section-label">My Squad</h2>
-      <div id="my-squad-container">
-        <p class="loading-text">Loading…</p>
-      </div>
-    </section>
+      <section id="section-strategy-notes">
+        <h2 class="section-label">Strategy Notes</h2>
+        <div class="strategy-card">
+          <ul class="strategy-list">
+            <li>Judge a player on their fixture run over the next 3–6 Gameweeks, not one big haul or one blank.</li>
+            <li>Avoid a -4 point transfer hit unless it's for an injury or suspension — it rarely pays off otherwise.</li>
+            <li>Wait for team news close to the Friday/Saturday deadline before transferring, unless chasing a price change.</li>
+            <li>Only back a low-ownership differential if their underlying stats and fixtures actually support it.</li>
+            <li>Prioritize nailed-on starters over higher-ceiling players who are rotation risks.</li>
+            <li>Save your Wildcard for a genuine squad overhaul, not a few bad picks.</li>
+          </ul>
+          <p class="strategy-chip-note">2026/27 chip rules: 8 chips total — one Wildcard, Free Hit, Bench Boost, and Triple Captain per half of the season. The first set must be used before the Gameweek 19 deadline and does not carry over.</p>
+        </div>
+      </section>
 
-    <section id="section-ticker">
-      <h2 class="section-label">Fixture Difficulty — Next 5 Gameweeks</h2>
-      <p class="section-note">Green is an easier fixture, based on FPL's difficulty rating. Two chips in one column is a double gameweek; a dashed — is a blank.</p>
-      <div class="ticker panel" id="ticker-container">
-        <p class="loading-text">Loading fixtures…</p>
-      </div>
-    </section>
+      <section id="section-my-squad">
+        <h2 class="section-label">My Squad</h2>
+        <div id="my-squad-container">
+          <p class="loading-text">Loading…</p>
+        </div>
+      </section>
 
-    <section id="section-differentials">
-      <h2 class="section-label">Differentials Watch</h2>
-      <p class="section-note">Low ownership players whose underlying stats and fixtures actually support picking them — not just "low owned with decent form".</p>
-      <div id="differentials-container">
-        <p class="loading-text">Loading players…</p>
-      </div>
-    </section>
+      <section id="section-ticker">
+        <h2 class="section-label">Fixture Difficulty — Next 5 Gameweeks</h2>
+        <p class="section-note">Green is an easier fixture, based on FPL's difficulty rating. Two chips in one column is a double gameweek; a dashed — is a blank.</p>
+        <div class="ticker panel" id="ticker-container">
+          <p class="loading-text">Loading fixtures…</p>
+        </div>
+      </section>
 
-    <section id="section-price-watch">
-      <h2 class="section-label">Price Changes</h2>
-      <p class="section-note">Players closest to a price change, from FPL's own price change projections. Your squad's players are highlighted once your team is loaded.</p>
-      <div id="price-watch-container">
-        <p class="loading-text">Loading prices…</p>
-      </div>
-    </section>
+      <section id="section-differentials">
+        <h2 class="section-label">Differentials Watch</h2>
+        <p class="section-note">Low ownership players whose underlying stats and fixtures actually support picking them — not just "low owned with decent form".</p>
+        <div id="differentials-container">
+          <p class="loading-text">Loading players…</p>
+        </div>
+      </section>
 
-    <section id="section-set-piece">
-      <h2 class="section-label">Set-Piece Takers</h2>
-      <p class="section-note">From player order data — more current than FPL's own notes early season.</p>
-      <div class="takers-grid" id="takers-container">
-        <p class="loading-text">Loading takers…</p>
-      </div>
-    </section>
+      <section id="section-set-piece">
+        <h2 class="section-label">Set-Piece Takers</h2>
+        <p class="section-note">From player order data — more current than FPL's own notes early season.</p>
+        <div class="takers-grid" id="takers-container">
+          <p class="loading-text">Loading takers…</p>
+        </div>
+      </section>
 
-    <section id="section-clean-sheets">
-      <h2 class="section-label">Clean Sheet Watch</h2>
-      <p class="section-note">Chance of a clean sheet next gameweek, from each team's expected goals conceded vs their opponent's expected goals scored.</p>
-      <div id="clean-sheet-container">
-        <p class="loading-text">Loading team form…</p>
-      </div>
-    </section>
+      <section id="section-clean-sheets">
+        <h2 class="section-label">Clean Sheet Watch</h2>
+        <p class="section-note">Chance of a clean sheet next gameweek, from each team's expected goals conceded vs their opponent's expected goals scored.</p>
+        <div id="clean-sheet-container">
+          <p class="loading-text">Loading team form…</p>
+        </div>
+      </section>
 
-    <section id="section-lookup">
-      <h2 class="section-label">Player vs Next Opponent</h2>
-      <p class="section-note">Search a player to see their expected points next gameweek and how that compares with others in their position.</p>
-      <div class="lookup-row">
-        <input
-          type="text"
-          list="player-list"
-          id="player-search"
-          class="lookup-input"
-          placeholder="Start typing a player's name…"
-        />
-        <datalist id="player-list"></datalist>
-        <button class="lookup-button" id="lookup-button">Check</button>
-      </div>
-      <div id="verdict-container">
-        <p class="empty-text">Search for a player above to see their verdict.</p>
-      </div>
-    </section>
+      <section id="section-lookup">
+        <h2 class="section-label">Player vs Next Opponent</h2>
+        <p class="section-note">Search a player to see their expected points next gameweek and how that compares with others in their position.</p>
+        <div class="lookup-row">
+          <input
+            type="text"
+            list="player-list"
+            id="player-search"
+            class="lookup-input"
+            placeholder="Start typing a player's name…"
+          />
+          <datalist id="player-list"></datalist>
+          <button class="lookup-button" id="lookup-button">Check</button>
+        </div>
+        <div id="verdict-container">
+          <p class="empty-text">Search for a player above to see their verdict.</p>
+        </div>
+      </section>
+    </div>
 
-    <section id="section-table">
-      <h2 class="section-label">League Table <span id="table-live-badge"></span></h2>
-      <p class="section-note">Computed from match results, live while games are in progress — the FPL API has no standings endpoint of its own.</p>
-      <div class="table-filter-row">
-        <button class="filter-pill active" data-filter="all">All</button>
-        <button class="filter-pill" data-filter="home">Home</button>
-        <button class="filter-pill" data-filter="away">Away</button>
-      </div>
-      <div class="panel table-panel">
-        <table class="sheet" id="league-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Team</th>
-              <th>P</th>
-              <th>W</th>
-              <th>D</th>
-              <th>L</th>
-              <th>GD</th>
-              <th>Pts</th>
-            </tr>
-          </thead>
-          <tbody id="league-table-body">
-            <tr><td colspan="8" class="loading-text">Loading table…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div class="page" data-page="table" hidden>
+      <section id="section-table">
+        <h2 class="section-label">League Table <span id="table-live-badge"></span></h2>
+        <p class="section-note">Computed from match results, live while games are in progress — the FPL API has no standings endpoint of its own.</p>
+        <div class="table-filter-row">
+          <button class="filter-pill active" data-filter="all">All</button>
+          <button class="filter-pill" data-filter="home">Home</button>
+          <button class="filter-pill" data-filter="away">Away</button>
+        </div>
+        <div class="panel table-panel">
+          <table class="sheet" id="league-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Team</th>
+                <th>P</th>
+                <th>W</th>
+                <th>D</th>
+                <th>L</th>
+                <th>GD</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody id="league-table-body">
+              <tr><td colspan="8" class="loading-text">Loading table…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-    <section id="section-explainer">
-      <h2 class="section-label">How This Works</h2>
-      <p class="section-note">What the terms and colors on this page actually mean.</p>
+      <section id="section-price-watch">
+        <h2 class="section-label">Price Changes</h2>
+        <p class="section-note">Players closest to a price change, from FPL's own price change projections. Your squad's players are highlighted once your team is loaded.</p>
+        <div id="price-watch-container">
+          <p class="loading-text">Loading prices…</p>
+        </div>
+      </section>
+    </div>
 
-      <details class="explainer-item">
-        <summary>Expected points (xPts)</summary>
-        <p>An estimate of how many FPL points a player will score in a gameweek, using this season's scoring rules: appearance points (from their chance of starting), goals and assists (from xG and xA, scaled by how strong the opponent's defence is), clean sheet chance, goals conceded, defensive contribution points, saves and bonus. A double gameweek adds both games; a blank scores zero. FPL's own estimate is shown alongside it as a sense check. It's a rough model, not a calibrated forecast — use it to compare players, not to predict exact scores.</p>
-      </details>
+    <div class="page" data-page="guide" hidden>
+      <section id="section-explainer">
+        <h2 class="section-label">How This Works</h2>
+        <p class="section-note">What the terms and colors on this page actually mean.</p>
 
-      <details class="explainer-item">
-        <summary>Fixture Difficulty Rating (FDR)</summary>
-        <p>FPL's own 1–5 rating of how tough a fixture looks, from that team's point of view. 1–2 (green) is an easier fixture, 3 (gray) is average, 4–5 (coral) is a tough one. It's a blunt tool — a good defense on paper can still concede, and vice versa — so treat it as a starting point, not gospel.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Expected points (xPts)</summary>
+          <p>An estimate of how many FPL points a player will score in a gameweek, using this season's scoring rules: appearance points (from their chance of starting), goals and assists (from xG and xA, scaled by how strong the opponent's defence is), clean sheet chance, goals conceded, defensive contribution points, saves and bonus. A double gameweek adds both games; a blank scores zero. FPL's own estimate is shown alongside it as a sense check. It's a rough model, not a calibrated forecast — use it to compare players, not to predict exact scores.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>xGI and xGI per 90</summary>
-        <p>Expected Goal Involvements — a stat that estimates how many goals and assists a player "should" have produced based on the quality of chances they were involved in, regardless of whether they actually went in. "Per 90" adjusts for minutes played, so a player who's only started a few games can still be compared fairly against a nailed-on starter.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Fixture Difficulty Rating (FDR)</summary>
+          <p>FPL's own 1–5 rating of how tough a fixture looks, from that team's point of view. 1–2 (green) is an easier fixture, 3 (gray) is average, 4–5 (coral) is a tough one. It's a blunt tool — a good defense on paper can still concede, and vice versa — so treat it as a starting point, not gospel.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Nailed-on starter vs rotation risk</summary>
-        <p>Based mostly on how many of the team's last 4 gameweeks a player started, blended with their season-long start rate. Recent starts count more, so a player who has just lost their place no longer looks nailed. The chance of starting multiplies their expected points — a 50% starter gets roughly half the points.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>xGI and xGI per 90</summary>
+          <p>Expected Goal Involvements — a stat that estimates how many goals and assists a player "should" have produced based on the quality of chances they were involved in, regardless of whether they actually went in. "Per 90" adjusts for minutes played, so a player who's only started a few games can still be compared fairly against a nailed-on starter.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Differential</summary>
-        <p>A low-ownership player (under 10% here) who could gain you rank if they perform, since few other managers have them. This dashboard only calls out a differential when their expected points rank well for their position — being unpopular alone isn't a reason to pick someone.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Nailed-on starter vs rotation risk</summary>
+          <p>Based mostly on how many of the team's last 4 gameweeks a player started, blended with their season-long start rate. Recent starts count more, so a player who has just lost their place no longer looks nailed. The chance of starting multiplies their expected points — a 50% starter gets roughly half the points.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Clean sheet likelihood</summary>
-        <p>Each team gets an attack and defence rating from its players' expected goals (xG) and expected goals conceded (xGC) this season. For a fixture, those give an expected number of goals against, with a home/away adjustment, and the clean sheet chance is e<sup>−expected goals</sup>. The league average is roughly 25–30%, so "Good chance" is 35%+, "Toss-up" is 25–35%, and "Unlikely" is under 25%.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Differential</summary>
+          <p>A low-ownership player (under 10% here) who could gain you rank if they perform, since few other managers have them. This dashboard only calls out a differential when their expected points rank well for their position — being unpopular alone isn't a reason to pick someone.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Set-piece takers</summary>
-        <p>Pulled from each player's penalty, free-kick, and corner order (1 = primary taker). This is usually more reliable early in the season than FPL's own set-piece notes, which can take a while to get populated.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Clean sheet likelihood</summary>
+          <p>Each team gets an attack and defence rating from its players' expected goals (xG) and expected goals conceded (xGC) this season. For a fixture, those give an expected number of goals against, with a home/away adjustment, and the clean sheet chance is e<sup>−expected goals</sup>. The league average is roughly 25–30%, so "Good chance" is 35%+, "Toss-up" is 25–35%, and "Unlikely" is under 25%.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Get / Monitor / Avoid and Keep / Monitor / Sell</summary>
-        <p>Players are compared with regular starters in the same position on expected points over the next 5 gameweeks (nearer gameweeks count more). "Get"/"Keep" is the top 15%, "Avoid"/"Sell" is the bottom 30% or anyone flagged as a doubt, and everyone else is "Monitor". These labels don't consider price yet — a cheap bench player can show "Sell" even if they're doing their job.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Set-piece takers</summary>
+          <p>Pulled from each player's penalty, free-kick, and corner order (1 = primary taker). This is usually more reliable early in the season than FPL's own set-piece notes, which can take a while to get populated.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Transfer suggestions</summary>
-        <p>For each possible swap that fits your budget (selling price plus bank) and the 3-per-club limit, the dashboard works out your best legal starting XI and captain for each of the next 4 gameweeks, before and after. The gain is the difference. That means upgrading a bench player who would never start scores low, and a player with a blank week scores nothing that week. Moves are suggested one at a time. A free transfer under +1.5 is marked "Marginal" — saving it can be better. A move that needs a −4 hit is only marked worth it if it gains at least 5 expected points, leaving a margin for the model being wrong.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Get / Monitor / Avoid and Keep / Monitor / Sell</summary>
+          <p>Players are compared with regular starters in the same position on expected points over the next 5 gameweeks (nearer gameweeks count more). "Get"/"Keep" is the top 15%, "Avoid"/"Sell" is the bottom 30% or anyone flagged as a doubt, and everyone else is "Monitor". These labels don't consider price yet — a cheap bench player can show "Sell" even if they're doing their job.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Selling prices and free transfers</summary>
-        <p>FPL keeps half of any price rise when you sell (rounded down to £0.1m), but passes on a price drop in full. The price you paid comes from your public transfer history; players kept from your original squad are assumed bought at their start-of-season price. Free transfers are counted by replaying your season: +1 each gameweek up to the cap, minus transfers made, with Wildcard and Free Hit weeks leaving the count unchanged. Both are worked out from public data, so treat them as close estimates and double-check on the FPL site.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Transfer suggestions</summary>
+          <p>For each possible swap that fits your budget (selling price plus bank) and the 3-per-club limit, the dashboard works out your best legal starting XI and captain for each of the next 4 gameweeks, before and after. The gain is the difference. That means upgrading a bench player who would never start scores low, and a player with a blank week scores nothing that week. Moves are suggested one at a time. A free transfer under +1.5 is marked "Marginal" — saving it can be better. A move that needs a −4 hit is only marked worth it if it gains at least 5 expected points, leaving a margin for the model being wrong.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Chip planner</summary>
-        <p>Uses your current squad's expected points for the next 5 gameweeks. Bench Boost: the week your bench is expected to score most. Triple Captain: the week your best captain is expected to score most. Free Hit: your weakest week — most valuable when several of your starters have no fixture. Wildcard: depends on how many of your players are rated Sell. Each half of the season has its own set of chips, and unused ones are lost at the deadline.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Selling prices and free transfers</summary>
+          <p>FPL keeps half of any price rise when you sell (rounded down to £0.1m), but passes on a price drop in full. The price you paid comes from your public transfer history; players kept from your original squad are assumed bought at their start-of-season price. Free transfers are counted by replaying your season: +1 each gameweek up to the cap, minus transfers made, with Wildcard and Free Hit weeks leaving the count unchanged. Both are worked out from public data, so treat them as close estimates and double-check on the FPL site.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Effective ownership (EO) and rivals</summary>
-        <p>Effective ownership is the average of each rival's multiplier for a player: 0 on the bench, 1 starting, 2 as captain, 3 as triple captain. 150% means rivals on average get 1.5× that player's points. If your EO is lower than theirs, every point he scores costs you ground ("Threats"); if it's higher, you gain ("Your edges"). The dashboard compares you with the 15 rivals closest to you in the standings, using their teams from the last deadline.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Chip planner</summary>
+          <p>Uses your current squad's expected points for the next 5 gameweeks. Bench Boost: the week your bench is expected to score most. Triple Captain: the week your best captain is expected to score most. Free Hit: your weakest week — most valuable when several of your starters have no fixture. Wildcard: depends on how many of your players are rated Sell. Each half of the season has its own set of chips, and unused ones are lost at the deadline.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>Price changes</summary>
-        <p>FPL publishes how close each player is to a price change: 100% means a rise is due, −100% a fall. "Expected tonight" means FPL's own projection for tonight's update crosses that line. Rises and falls are £0.1m. Use this to time a transfer you were already planning, not as a reason to make one.</p>
-      </details>
+        <details class="explainer-item">
+          <summary>Effective ownership (EO) and rivals</summary>
+          <p>Effective ownership is the average of each rival's multiplier for a player: 0 on the bench, 1 starting, 2 as captain, 3 as triple captain. 150% means rivals on average get 1.5× that player's points. If your EO is lower than theirs, every point he scores costs you ground ("Threats"); if it's higher, you gain ("Your edges"). The dashboard compares you with the 15 rivals closest to you in the standings, using their teams from the last deadline.</p>
+        </details>
 
-      <details class="explainer-item">
-        <summary>League table filters (All / Home / Away)</summary>
-        <p>"Home" and "Away" recompute the whole table using only each team's home or away results — useful for spotting teams that are strong at home but shaky on the road, or vice versa.</p>
-      </details>
-    </section>
+        <details class="explainer-item">
+          <summary>Price changes</summary>
+          <p>FPL publishes how close each player is to a price change: 100% means a rise is due, −100% a fall. "Expected tonight" means FPL's own projection for tonight's update crosses that line. Rises and falls are £0.1m. Use this to time a transfer you were already planning, not as a reason to make one.</p>
+        </details>
+
+        <details class="explainer-item">
+          <summary>League table filters (All / Home / Away)</summary>
+          <p>"Home" and "Away" recompute the whole table using only each team's home or away results — useful for spotting teams that are strong at home but shaky on the road, or vice versa.</p>
+        </details>
+      </section>
+    </div>
 
   </div>
 

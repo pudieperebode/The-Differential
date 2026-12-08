@@ -21,7 +21,7 @@ the HTML file directly - this runs the function locally too.
 
 ## Files
 
-- `index.html` - the page structure
+- `index.html` - the page structure: three "pages" (Dashboard, Table & Prices, How It Works) shown one at a time by the URL hash (#dashboard, #table, #guide)
 - `css/styles.css` - visual design (matchday team-sheet look: hairline rules, one serif numeral as the hero, gold/clay verdict tags)
 - `js/app.js` - renders data into the DOM
 - `netlify/functions/fpl-proxy.js` - the CORS proxy (see above)

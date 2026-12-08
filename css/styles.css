@@ -72,6 +72,15 @@ html, body {
   max-width: 100%;
 }
 
+/* clip stops sideways scrolling like hidden does, but without turning
+   the page into a scroll container - which would break the sticky page
+   menu. Older browsers keep hidden and just lose the sticky menu. */
+@supports (overflow-x: clip) {
+  html, body {
+    overflow-x: clip;
+  }
+}
+
 body {
   margin: 0;
   background: var(--cream);
@@ -85,6 +94,48 @@ body {
   max-width: 1080px;
   margin: 0 auto;
   padding: 0 20px 56px;
+}
+
+/* Page menu: stays at the top of the screen while scrolling */
+.page-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  gap: 6px;
+  margin: -20px -20px 22px;
+  padding: 10px 20px;
+  background: var(--cream);
+  border-bottom: 1px solid var(--card-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.page-nav-link {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--mid);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.page-nav-link[aria-current="page"] {
+  background: var(--pitch);
+  color: var(--pitch-text);
+  border-color: var(--pitch);
+}
+
+.page[hidden] {
+  display: none;
 }
 
 a {

@@ -45,11 +45,14 @@ const STORAGE_KEY_TEAM_ID = 'fpl_dashboard_team_id';
 const STORAGE_KEY_THEME = 'fpl_dashboard_theme';
 const STORAGE_KEY_LEAGUE = 'fpl_dashboard_league_id';
 
+const PAGES = ['dashboard', 'table', 'guide'];
+
 let bootstrap, fixtures, model;
 let teamsById, playersByName;
 
 applyTheme(localStorage.getItem(STORAGE_KEY_THEME) || 'light');
 wireUpThemeToggle();
+wireUpPages();
 initSound();
 
 init();
@@ -63,6 +66,34 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+// ---------------------------------------------------------------------
+// Pages (Dashboard / Table & Prices / How It Works)
+// ---------------------------------------------------------------------
+//
+// All three "pages" live in index.html and are shown one at a time based
+// on the URL hash (#dashboard, #table, #guide). Switching is instant -
+// the FPL data is loaded once - and the back button, bookmarks and
+// shared links all work. (PAGES is defined at the top of the file.)
+
+function showPage(scrollToTop) {
+  const requested = window.location.hash.replace('#', '');
+  const page = PAGES.includes(requested) ? requested : 'dashboard';
+
+  document.querySelectorAll('.page').forEach((el) => {
+    el.hidden = el.dataset.page !== page;
+  });
+  document.querySelectorAll('.page-nav-link').forEach((link) => {
+    if (link.dataset.page === page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  if (scrollToTop) window.scrollTo(0, 0);
+}
+
+function wireUpPages() {
+  window.addEventListener('hashchange', () => showPage(true));
+  showPage(false);
 }
 
 function applyTheme(theme) {
