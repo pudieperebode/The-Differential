@@ -346,17 +346,24 @@ function renderDifferentials() {
     return;
   }
 
-  container.innerHTML = differentials.map((recommendation) => {
-    const { player } = recommendation;
+  const positionLabel = { GKP: 'GKP', DEF: 'DEF', MID: 'MID', FWD: 'FWD' };
+
+  container.innerHTML = differentials.map((pick) => {
+    const { player, evidence } = pick;
     const team = teamsById.get(player.team);
-    const reason = recommendation.reasons[0] || '';
     return `
       <div class="rec-item clickable-player" data-player-id="${player.id}">
         <div class="rec-item-header">
           <span class="rec-item-name">${badgeImgHtml(team)}${player.web_name}</span>
-          <span class="rec-tag ${tagClassFor(recommendation.tag)}">${recommendation.tag}</span>
+          <span class="diff-owned">${player.selected_by_percent}% owned</span>
         </div>
-        <div class="rec-item-reason">${player.selected_by_percent}% owned · ${reason}</div>
+        <div class="diff-stats">
+          <span>${positionLabel[pick.pos]} · ${formatPrice(player.now_cost)}</span>
+          <span>Started <span class="num">${evidence.starts}/${evidence.games}</span></span>
+          <span>xGI/90 <span class="num">${evidence.xgi90.toFixed(2)}</span></span>
+          <span><span class="num">${evidence.xPtsHorizon.toFixed(1)}</span> xPts next ${evidence.horizonGws}</span>
+        </div>
+        <div class="diff-signal diff-signal-${evidence.signalType}">${evidence.signal}</div>
       </div>
     `;
   }).join('');
@@ -620,6 +627,12 @@ function renderMySquad() {
   const name = localStorage.getItem(STORAGE_KEY_NAME);
   const teamId = localStorage.getItem(STORAGE_KEY_TEAM_ID);
 
+  // Rivals need your squad; until it loads, explain where to add it.
+  const rivals = document.getElementById('rivals-container');
+  if (rivals) {
+    rivals.innerHTML = '<p class="empty-text">Add your FPL Team ID under My Squad on the <a href="#dashboard">Dashboard</a> to compare yourself with your mini-league rivals.</p>';
+  }
+
   if (!name || !teamId) {
     renderSquadSetupForm(container, name, teamId);
     return;
@@ -768,7 +781,6 @@ async function loadAndRenderSquad(container, teamId) {
     ${renderTransferCard(squadIds, bank, sellingPrices, freeTransfers, transfers)}
     ${renderChipCard(squadIds, history)}
     <div class="squad-grid">${playerRows}</div>
-    <div id="rivals-container"></div>
   `;
 
   document.getElementById('squad-edit').addEventListener('click', () => {
@@ -854,14 +866,16 @@ function renderChipCard(squadIds, history) {
 }
 
 // ---------------------------------------------------------------------
-// Mini-league rivals
+// Mini-league rivals (lives on the Table & Prices page, but needs the
+// squad loaded on the Dashboard first)
 // ---------------------------------------------------------------------
 
 function setUpRivals(entryInfo, myPicks, eventId) {
   const container = document.getElementById('rivals-container');
+  if (!container) return;
   const leagues = (entryInfo.leagues?.classic || []).filter((l) => l.league_type === 'x');
   if (!leagues.length) {
-    container.innerHTML = '';
+    container.innerHTML = '<p class="empty-text">You\'re not in any private mini-leagues yet.</p>';
     return;
   }
 
@@ -870,7 +884,6 @@ function setUpRivals(entryInfo, myPicks, eventId) {
 
   container.innerHTML = `
     <div class="tool-card">
-      <div class="tool-card-label">Mini-league rivals</div>
       <div class="setup-row">
         <select id="league-select" class="lookup-input">
           <option value="">Pick one of your leagues…</option>
@@ -975,7 +988,7 @@ function renderPriceWatch(mySquadIds = new Set()) {
     return `
       <div class="rec-item clickable-player${owned ? ' is-owned' : ''}" data-player-id="${player.id}">
         <div class="rec-item-header">
-          <span class="rec-item-name">${badgeImgHtml(team)}${player.web_name}${owned ? ' <span class="squad-captain-badge" title="In your squad">YOU</span>' : ''}</span>
+          <span class="rec-item-name">${badgeImgHtml(team)}${player.web_name}${owned ? ' <span class="squad-captain-badge" title="This player is in your FPL squad">In your squad</span>' : ''}</span>
           ${tonight}
         </div>
         <div class="rec-item-reason">${formatPrice(player.now_cost)} · <span class="num">${Math.abs(outlook.pct).toFixed(0)}%</span> of the way to a ${outlook.direction}</div>

@@ -510,12 +510,83 @@ export function getTopByPosition(model, elementType, count = 5) {
     .slice(0, count);
 }
 
-/** Low-owned players the model rates highly. */
+/**
+ * Low-owned players the model rates highly, built on season-long
+ * underlying numbers (xG, xA, defensive actions, minutes) rather than
+ * recent points. To qualify a player must:
+ *   - be under `ownershipCeiling`% owned
+ *   - have a real sample: 540+ minutes, starting 60%+ of the team's games
+ *   - be starting now (70%+ chance from recent starts)
+ *   - rank in the top 15% of regulars at his position on xPts
+ * Ranked by xPts percentile within position, so defenders and attackers
+ * compete fairly, with at most 2 players per club.
+ */
 export function getDifferentials(model, count = 8, ownershipCeiling = 10) {
-  return [...model.projections.values()]
-    .filter((pr) => pr.ownership < ownershipCeiling && pr.player.minutes > 0 && pr.tag !== 'Avoid')
-    .sort((a, b) => b.percentile - a.percentile || b.weightedXPts - a.weightedXPts)
-    .slice(0, count);
+  const perClub = new Map();
+  const picks = [];
+  const candidates = [...model.projections.values()]
+    .filter((pr) => {
+      const games = model.teamRatings.get(pr.player.team)?.games || 0;
+      return pr.ownership < ownershipCeiling &&
+        pr.tag === 'Get' &&
+        pr.player.minutes >= 540 &&
+        games > 0 && (pr.player.starts || 0) / games >= 0.6 &&
+        pr.pStart >= 0.7;
+    })
+    .sort((a, b) => b.percentile - a.percentile || b.weightedXPts - a.weightedXPts);
+
+  for (const pr of candidates) {
+    const n = perClub.get(pr.player.team) || 0;
+    if (n >= 2) continue;
+    perClub.set(pr.player.team, n + 1);
+    picks.push({ ...pr, evidence: getDifferentialEvidence(model, pr) });
+    if (picks.length >= count) break;
+  }
+  return picks;
+}
+
+/**
+ * The numbers behind a differential pick, in plain language: how often
+ * he starts, his underlying output, and whether his actual returns are
+ * running behind his chances (due a return) or ahead of them (may cool).
+ */
+export function getDifferentialEvidence(model, pr) {
+  const p = pr.player;
+  const games = model.teamRatings.get(p.team)?.games || 0;
+  const xgi = num(p.expected_goal_involvements);
+  const returns = (p.goals_scored || 0) + (p.assists || 0);
+  const gap = xgi - returns;
+  const xgi90 = p.minutes ? xgi / (p.minutes / 90) : 0;
+  const nextFx = pr.byEvent[0]?.fixtures[0];
+
+  let signal;
+  let signalType;
+  if (gap >= 1.5) {
+    signal = `Due a return: ${xgi.toFixed(1)} expected goals + assists, but only ${returns} so far`;
+    signalType = 'good';
+  } else if (gap <= -2) {
+    signal = `Returns running ahead of his chances (${returns} goals + assists from ${xgi.toFixed(1)} expected) - may cool off`;
+    signalType = 'risk';
+  } else if ((pr.pos === 'DEF' || pr.pos === 'MID') && nextFx && nextFx.pDefCon >= 0.35) {
+    signal = `Earns defensive contribution points in ~${Math.round(nextFx.pDefCon * 100)}% of starts`;
+    signalType = 'good';
+  } else if ((pr.pos === 'DEF' || pr.pos === 'GKP') && nextFx && nextFx.fx.pCleanSheet >= 0.3) {
+    signal = `${Math.round(nextFx.fx.pCleanSheet * 100)}% clean sheet chance next gameweek`;
+    signalType = 'good';
+  } else {
+    signal = `Returns in line with his chances (${returns} goals + assists from ${xgi.toFixed(1)} expected)`;
+    signalType = 'neutral';
+  }
+
+  return {
+    starts: p.starts || 0,
+    games,
+    xgi90,
+    xPtsHorizon: pr.xPtsHorizon,
+    horizonGws: pr.byEvent.length,
+    signal,
+    signalType,
+  };
 }
 
 /**

@@ -1365,3 +1365,35 @@ table.sheet tr:last-child td {
 .rec-item.is-owned {
   border-color: var(--gold);
 }
+
+/* Differentials: the evidence behind each pick */
+.diff-owned {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.diff-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 0.76rem;
+  color: var(--mid);
+  margin-top: 5px;
+}
+
+.diff-stats .num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.diff-signal {
+  font-size: 0.78rem;
+  margin-top: 5px;
+}
+
+.diff-signal-good { color: var(--good); }
+.diff-signal-risk { color: var(--risk); }
+.diff-signal-neutral { color: var(--mid); }
