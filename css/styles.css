@@ -1125,3 +1125,192 @@ table.sheet tr:last-child td {
 .sound-toggle.is-muted .sound-mute-x {
   display: inline;
 }
+/* ---------------------------------------------------------------- */
+/* Squad tools: transfers, chips, rivals, price changes              */
+/* ---------------------------------------------------------------- */
+
+.squad-meta {
+  font-size: 0.8rem;
+  color: var(--mid);
+  margin-left: auto;
+  margin-right: 12px;
+}
+
+.squad-meta .num,
+.tool-card .num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.squad-note {
+  font-size: 0.8rem;
+  color: var(--gold);
+  margin: 0 0 10px;
+}
+
+.swing-avg {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--mid);
+}
+
+.tool-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 0.86rem;
+}
+
+.tool-card-label {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.tool-advice {
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+}
+
+.tool-footnote {
+  margin: 8px 0 0;
+  font-size: 0.74rem;
+  color: var(--mid);
+}
+
+.transfer-row {
+  padding: 8px 0;
+  border-top: 1px solid var(--card-border);
+}
+
+.transfer-swap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
+.transfer-swap .rec-tag {
+  margin-left: auto;
+}
+
+.transfer-out {
+  color: var(--risk);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.transfer-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--good);
+}
+
+.transfer-arrow {
+  color: var(--mid);
+}
+
+.transfer-detail {
+  font-size: 0.78rem;
+  color: var(--mid);
+  margin-top: 3px;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--card-border);
+}
+
+.chip-name {
+  font-weight: 700;
+}
+
+.chip-gw {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--gold-bg);
+  color: var(--gold);
+}
+
+.chip-detail {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: var(--mid);
+}
+
+.rival-columns,
+.price-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.rival-col-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mid);
+  margin-bottom: 6px;
+}
+
+.rival-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--card-border);
+  font-size: 0.82rem;
+  min-width: 0;
+}
+
+.rival-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rival-eo {
+  font-size: 0.74rem;
+  color: var(--mid);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.rival-swing {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 38px;
+  text-align: right;
+}
+
+.rival-swing.is-neg { color: var(--risk); }
+.rival-swing.is-pos { color: var(--good); }
+
+.price-flag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.price-rise { background: var(--good-bg); color: var(--good); }
+.price-fall { background: var(--risk-bg); color: var(--risk); }
+
+.rec-item.is-owned {
+  border-color: var(--gold);
+}

@@ -25,6 +25,7 @@ const ALLOWED_PREFIXES = [
   'team/set-piece-notes',
   'entry',
   'event/',
+  'leagues-classic/',
 ];
 
 exports.handler = async (event) => {

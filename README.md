@@ -27,6 +27,7 @@ the HTML file directly - this runs the function locally too.
 - `netlify/functions/fpl-proxy.js` - the CORS proxy (see above)
 - `js/fpl-data.js` - fetches FPL data, plus the league table and set-piece helpers
 - `js/model.js` - the expected points model that scores every player
+- `js/squad-tools.js` - transfer suggestions, chip planner, mini-league ownership, price changes
 
 ## Running it locally
 
@@ -52,6 +53,8 @@ fail because there's no server running the proxy function.
 - `getEventLive(eventId)` - every player's minutes/starts for one gameweek
 - `getSetPieceNotes()` - official set-piece notes (often sparse early season; not loaded by default)
 - `loadDashboardData()` - fetches bootstrap + fixtures, then the last 4 finished gameweeks' live data
+- `getEntryInfo`, `getEntryPicks`, `getEntryHistory`, `getEntryTransfers` - a manager's public team data (no login)
+- `getLeagueStandings(leagueId)` - first page of a classic league
 
 ### Other helpers
 | Feature | Function | Notes |
@@ -87,7 +90,7 @@ weighted xPts (nearer gameweeks count more): top 15% = Get/Keep, bottom
 |---|---|
 | `getTopByPosition(model, elementType, count)` | Players to Target |
 | `getDifferentials(model, count, ownershipCeiling)` | Differentials Watch |
-| `getFixtureSwingPicks(model, n, maxDifficulty, perTeam)` | Fixture Swing Picks |
+| `getFixtureSwingPicks(model, n, minEase, perTeam, maxTeams)` | Fixture Swing Picks - runs judged on the model's team ratings, not FPL's coarse 1-5 difficulty |
 | `getCaptainOptions(model, playerIds, count)` | Captain options (next gameweek only) |
 | `getCleanSheetOutlook(model, teamId)` | Clean Sheet Watch |
 | `getNextGameweekVerdict(model, playerId)` | Player vs Next Opponent |
@@ -95,6 +98,21 @@ weighted xPts (nearer gameweeks count more): top 15% = Get/Keep, bottom
 It's a rough model with sensible default weightings, not one fitted to
 past results - treat the numbers as a way to compare players, not exact
 predictions. FPL's own `ep_next` is shown next to it as a sense check.
+
+## What's in `squad-tools.js`
+
+Pure functions (no DOM, no network) used by My Squad and Price Changes:
+
+| Function | What it does |
+|---|---|
+| `getSellingPrices(ids, bootstrap, transfers, chips)` | Purchase price from transfer history; FPL keeps half of any rise |
+| `estimateFreeTransfers(history, entry, bootstrap)` | Replays the season: +1 per GW up to the cap, WC/FH weeks don't use any |
+| `suggestTransfers(model, ids, bank, prices, freeTransfers)` | Best swaps one at a time, scored on best XI + captain over 4 GWs; flags whether a -4 pays |
+| `planChips(model, ids, bootstrap, history)` | Best week for each unused chip in the current half-season window |
+| `getLeagueOwnership(model, rivalPicks, myPicks)` / `chooseRivals` | Effective ownership among the 15 nearest rivals: threats and edges |
+| `getPriceWatch(bootstrap)` / `getPriceOutlook(player)` | Risers and fallers from FPL's `price_change_percent` and projections |
+
+The proxy allows `leagues-classic/` for league standings, alongside `entry` for team data.
 
 ## A known limitation worth remembering
 

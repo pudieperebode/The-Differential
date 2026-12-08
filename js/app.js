@@ -12,8 +12,22 @@ import {
   getLeagueTable,
   getEntryInfo,
   getEntryPicks,
+  getEntryHistory,
+  getEntryTransfers,
+  getLeagueStandings,
   isGameweekLive,
 } from './fpl-data.js';
+import {
+  formatPrice,
+  getSellingPrices,
+  estimateFreeTransfers,
+  suggestTransfers,
+  planChips,
+  getLeagueOwnership,
+  chooseRivals,
+  getPriceOutlook,
+  getPriceWatch,
+} from './squad-tools.js';
 import {
   buildModel,
   getProjection,
@@ -89,6 +103,7 @@ async function init() {
   renderCleanSheetWatch();
   renderRecommendations();
   renderFixtureSwingPicks();
+  renderPriceWatch(); // re-rendered with your squad highlighted once it loads
   renderMySquad();
   populatePlayerList();
   wireUpLookup();
@@ -487,14 +502,14 @@ async function handleLookup() {
 
 function renderFixtureSwingPicks() {
   const container = document.getElementById('fixture-swing-container');
-  const swings = getFixtureSwingPicks(model, 3, 2, 2);
+  const swings = getFixtureSwingPicks(model, 3, 1.1, 2, 4);
 
   if (swings.length === 0) {
-    container.innerHTML = '<p class="empty-text">No team currently has 3 straight easy gameweeks lined up.</p>';
+    container.innerHTML = '<p class="empty-text">No team has a run at least 10% easier than usual over the next 3 gameweeks.</p>';
     return;
   }
 
-  container.innerHTML = swings.map(({ team, players }) => {
+  container.innerHTML = swings.map(({ team, players, ease }) => {
     const playerRows = players.map((recommendation) => `
       <div class="rec-item clickable-player" data-player-id="${recommendation.player.id}">
         <div class="rec-item-header">
@@ -507,7 +522,7 @@ function renderFixtureSwingPicks() {
 
     return `
       <div class="swing-team-block">
-        <div class="swing-team-header">${badgeImgHtml(team)}${team.name}</div>
+        <div class="swing-team-header">${badgeImgHtml(team)}${team.name}<span class="swing-avg" title="How much kinder the next 3 gameweeks are than facing average opponents">${Math.round((ease - 1) * 100)}% easier</span></div>
         ${playerRows}
       </div>
     `;
@@ -615,16 +630,29 @@ async function loadAndRenderSquad(container, teamId) {
     return;
   }
 
-  let entryInfo, picksData;
+  let entryInfo, picksData, history, transfers;
   try {
+    if (!/^\d+$/.test(teamId)) throw new Error('Team ID should be a number');
     [entryInfo, picksData] = await Promise.all([
       getEntryInfo(teamId),
       getEntryPicks(teamId, eventId),
     ]);
+    // Needed for selling prices, free transfers and chips. If these fail,
+    // the squad still shows - those tools just fall back to estimates.
+    [history, transfers] = await Promise.all([
+      getEntryHistory(teamId).catch(() => null),
+      getEntryTransfers(teamId).catch(() => null),
+    ]);
+    // On a Free Hit week, the picks are the temporary team. The squad you
+    // plan transfers for is the one you return to: the previous week's.
+    if (picksData.active_chip === 'freehit' && eventId > 1) {
+      const realPicks = await getEntryPicks(teamId, eventId - 1).catch(() => null);
+      if (realPicks) picksData = { ...realPicks, freeHitActive: true };
+    }
   } catch (err) {
     container.innerHTML = `
       <div class="setup-card">
-        <p class="empty-text">Couldn't load that team (${err.message}). Double-check your Team ID.</p>
+        <p class="empty-text">Couldn't load that team (${escapeHtml(err.message)}). Double-check your Team ID.</p>
         <button class="lookup-button" id="squad-retry">Try a different Team ID</button>
       </div>
     `;
@@ -689,18 +717,256 @@ async function loadAndRenderSquad(container, teamId) {
     ? `<div class="captain-callout"><div class="captain-callout-label">Captain options for GW ${model.nextEventId} — ranked by expected points, but the call is yours</div>${captainRowsHtml}</div>`
     : '';
 
+  const squadIds = picksData.picks.map((pick) => pick.element);
+  const bank = picksData.entry_history ? picksData.entry_history.bank : (entryInfo.last_deadline_bank ?? 0);
+  const sellingPrices = getSellingPrices(squadIds, bootstrap, transfers, history && history.chips);
+  const freeTransfers = estimateFreeTransfers(history, entryInfo, bootstrap);
+
+  const freeHitNote = picksData.freeHitActive
+    ? '<p class="squad-note">You played Free Hit last gameweek, so this shows the squad you return to.</p>'
+    : '';
+
   container.innerHTML = `
     <div class="squad-header">
       <span style="font-weight:600">${escapeHtml(entryInfo.name)}</span>
+      <span class="squad-meta">Bank <span class="num">${formatPrice(bank)}</span>${freeTransfers ? ` · <span class="num">${freeTransfers.free}</span> free transfer${freeTransfers.free === 1 ? '' : 's'}` : ''}</span>
       <button class="squad-edit-link" id="squad-edit">Change team</button>
     </div>
+    ${freeHitNote}
     ${captainCalloutHtml}
+    ${renderTransferCard(squadIds, bank, sellingPrices, freeTransfers, transfers)}
+    ${renderChipCard(squadIds, history)}
     <div class="squad-grid">${playerRows}</div>
+    <div id="rivals-container"></div>
   `;
 
   document.getElementById('squad-edit').addEventListener('click', () => {
     renderSquadSetupForm(container, localStorage.getItem(STORAGE_KEY_NAME), localStorage.getItem(STORAGE_KEY_TEAM_ID));
   });
+
+  setUpRivals(entryInfo, picksData, eventId);
+  renderPriceWatch(new Set(squadIds));
+}
+
+// ---------------------------------------------------------------------
+// Transfer suggestions
+// ---------------------------------------------------------------------
+
+function renderTransferCard(squadIds, bank, sellingPrices, freeTransfers, transfers) {
+  const result = suggestTransfers(model, squadIds, bank, sellingPrices, freeTransfers, 3);
+
+  const rows = result.moves.map((mv) => {
+    const priceOut = getPriceOutlook(mv.in.player);
+    const riseNote = priceOut && priceOut.direction === 'rise' && priceOut.expectedTonight
+      ? ' <span class="price-flag price-rise">rising tonight</span>' : '';
+    const verdictClass = mv.isFree ? (mv.gain < 1.5 ? 'tag-monitor' : 'tag-get')
+      : mv.verdict === 'Worth the -4' ? 'tag-get' : 'tag-avoid';
+    return `
+      <div class="transfer-row">
+        <div class="transfer-swap">
+          <span class="transfer-out clickable-player" data-player-id="${mv.out.player.id}">${mv.out.player.web_name}</span>
+          <span class="transfer-arrow">→</span>
+          <span class="transfer-in clickable-player" data-player-id="${mv.in.player.id}">${badgeImgHtml(teamsById.get(mv.in.player.team))}${mv.in.player.web_name}</span>${riseNote}
+          <span class="rec-tag ${verdictClass}">${mv.isFree ? (mv.gain < 1.5 ? 'Marginal' : 'Free') : mv.verdict}</span>
+        </div>
+        <div class="transfer-detail">
+          <span class="num">+${mv.gain.toFixed(1)}</span> xPts over ${mv.gameweeks} GWs${mv.isFree ? '' : ` (<span class="num">${mv.netGain >= 0 ? '+' : ''}${mv.netGain.toFixed(1)}</span> after the hit)`}
+          · sell ${formatPrice(mv.sell)}, buy ${formatPrice(mv.cost)}, bank after ${formatPrice(mv.bankAfter)}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const caveat = transfers
+    ? 'Selling prices are worked out from your transfer history.'
+    : 'Selling prices are estimates (transfer history unavailable).';
+
+  return `
+    <div class="tool-card">
+      <div class="tool-card-label">Transfer suggestions</div>
+      ${result.advice ? `<p class="tool-advice">${result.advice}</p>` : ''}
+      ${rows}
+      <p class="tool-footnote">Each move is scored on how much it lifts your best XI plus captain over the next ${result.gameweeks || 4} gameweeks, so bench-only upgrades score low. Made one at a time, in order. Based on your squad at the last deadline. ${caveat}</p>
+    </div>
+  `;
+}
+
+// ---------------------------------------------------------------------
+// Chip planner
+// ---------------------------------------------------------------------
+
+function renderChipCard(squadIds, history) {
+  if (!history) return '';
+  const plans = planChips(model, squadIds, bootstrap, history);
+  if (!plans.length) return '';
+
+  const available = plans.filter((p) => !p.used);
+  const used = plans.filter((p) => p.used);
+  const expiry = available[0] ? available[0].expiry : '';
+
+  const rows = available.map((p) => `
+    <div class="chip-row">
+      <span class="chip-name">${p.label}</span>
+      ${p.bestEventId ? `<span class="chip-gw">Best: GW${p.bestEventId}</span>` : ''}
+      <div class="chip-detail">${escapeHtml(p.detail)}</div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="tool-card">
+      <div class="tool-card-label">Chip planner</div>
+      ${available.length ? `<p class="tool-advice">${expiry}</p>${rows}` : '<p class="tool-advice">All chips for this half of the season are used.</p>'}
+      ${used.length ? `<p class="tool-footnote">Already used: ${used.map((p) => p.label).join(', ')}.</p>` : ''}
+      <p class="tool-footnote">Based on your current squad's expected points for the next ${model.horizon.length} gameweeks. Transfers you make will change the picture.</p>
+    </div>
+  `;
+}
+
+// ---------------------------------------------------------------------
+// Mini-league rivals
+// ---------------------------------------------------------------------
+
+const STORAGE_KEY_LEAGUE = 'fpl_dashboard_league_id';
+
+function setUpRivals(entryInfo, myPicks, eventId) {
+  const container = document.getElementById('rivals-container');
+  const leagues = (entryInfo.leagues?.classic || []).filter((l) => l.league_type === 'x');
+  if (!leagues.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const saved = localStorage.getItem(STORAGE_KEY_LEAGUE);
+  const selectedId = leagues.some((l) => String(l.id) === saved) ? saved : '';
+
+  container.innerHTML = `
+    <div class="tool-card">
+      <div class="tool-card-label">Mini-league rivals</div>
+      <div class="setup-row">
+        <select id="league-select" class="lookup-input">
+          <option value="">Pick one of your leagues…</option>
+          ${leagues.map((l) => `<option value="${l.id}"${String(l.id) === selectedId ? ' selected' : ''}>${escapeHtml(l.name)} (you're ${l.entry_rank ?? '?'} of ${l.rank_count ?? '?'})</option>`).join('')}
+        </select>
+      </div>
+      <div id="rivals-body"></div>
+    </div>
+  `;
+
+  const select = document.getElementById('league-select');
+  select.addEventListener('change', () => {
+    localStorage.setItem(STORAGE_KEY_LEAGUE, select.value);
+    if (select.value) loadRivals(Number(select.value), entryInfo.id, myPicks, eventId);
+    else document.getElementById('rivals-body').innerHTML = '';
+  });
+  if (selectedId) loadRivals(Number(selectedId), entryInfo.id, myPicks, eventId);
+}
+
+async function mapWithLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await fn(items[i]).catch(() => null);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+async function loadRivals(leagueId, myEntryId, myPicks, eventId) {
+  const body = document.getElementById('rivals-body');
+  body.innerHTML = '<p class="loading-text">Loading rivals\' teams…</p>';
+
+  let standings;
+  try {
+    standings = await getLeagueStandings(leagueId);
+  } catch (err) {
+    body.innerHTML = `<p class="empty-text">Couldn't load that league (${escapeHtml(err.message)}).</p>`;
+    return;
+  }
+
+  const rivals = chooseRivals(standings, myEntryId, 15);
+  const rivalPicks = (await mapWithLimit(rivals, 5, (r) => getEntryPicks(r.entry, eventId))).filter(Boolean);
+  if (document.getElementById('league-select')?.value !== String(leagueId)) return; // switched league meanwhile
+
+  const ownership = getLeagueOwnership(model, rivalPicks, myPicks);
+  if (!ownership) {
+    body.innerHTML = '<p class="empty-text">No rivals\' teams could be loaded.</p>';
+    return;
+  }
+
+  const row = (r) => {
+    const p = r.projection.player;
+    return `
+      <div class="rival-row clickable-player" data-player-id="${p.id}">
+        ${badgeImgHtml(teamsById.get(p.team))}
+        <span class="rival-name">${p.web_name}</span>
+        <span class="rival-eo">League EO <span class="num">${Math.round(r.leagueEo * 100)}%</span> · yours <span class="num">${Math.round(r.myMult * 100)}%</span></span>
+        <span class="rival-swing num ${r.swing < 0 ? 'is-neg' : 'is-pos'}">${r.swing > 0 ? '+' : ''}${r.swing.toFixed(1)}</span>
+      </div>
+    `;
+  };
+
+  const captainLine = ownership.captains.length
+    ? `<p class="tool-advice">Rivals' captains: ${ownership.captains.map((c) => `${c.projection.player.web_name} <span class="num">${Math.round(c.captainShare * 100)}%</span>`).join(', ')}</p>`
+    : '';
+
+  body.innerHTML = `
+    <p class="tool-footnote">Compared with the ${ownership.rivals} rivals closest to you in ${escapeHtml(standings.league?.name || 'this league')}, using their teams from the last deadline. EO (effective ownership) counts a captain twice.</p>
+    ${captainLine}
+    <div class="rival-columns">
+      <div>
+        <div class="rival-col-label">Threats — they own, you don't (enough)</div>
+        ${ownership.threats.map(row).join('') || '<p class="empty-text">None.</p>'}
+      </div>
+      <div>
+        <div class="rival-col-label">Your edges — you own more than them</div>
+        ${ownership.edges.map(row).join('') || '<p class="empty-text">None.</p>'}
+      </div>
+    </div>
+    <p class="tool-footnote">The number on the right is roughly how many points you'd gain (+) or lose (−) on these rivals next gameweek if the player scores their expected points. A threat you can't cover is a reason to consider them, not a must-buy.</p>
+  `;
+}
+
+// ---------------------------------------------------------------------
+// Price changes
+// ---------------------------------------------------------------------
+
+function renderPriceWatch(mySquadIds = new Set()) {
+  const container = document.getElementById('price-watch-container');
+  if (!container) return;
+  const watch = getPriceWatch(bootstrap, 8);
+
+  const row = ({ player, outlook }) => {
+    const owned = mySquadIds.has(player.id);
+    const team = teamsById.get(player.team);
+    const tonight = outlook.expectedTonight
+      ? `<span class="price-flag ${outlook.direction === 'rise' ? 'price-rise' : 'price-fall'}">expected tonight</span>` : '';
+    return `
+      <div class="rec-item clickable-player${owned ? ' is-owned' : ''}" data-player-id="${player.id}">
+        <div class="rec-item-header">
+          <span class="rec-item-name">${badgeImgHtml(team)}${player.web_name}${owned ? ' <span class="squad-captain-badge" title="In your squad">YOU</span>' : ''}</span>
+          ${tonight}
+        </div>
+        <div class="rec-item-reason">${formatPrice(player.now_cost)} · <span class="num">${Math.abs(outlook.pct).toFixed(0)}%</span> of the way to a ${outlook.direction}</div>
+      </div>
+    `;
+  };
+
+  const ownedFallers = watch.fallers.filter((r) => mySquadIds.has(r.player.id));
+  const warning = ownedFallers.length
+    ? `<p class="tool-advice">${ownedFallers.map((r) => r.player.web_name).join(', ')} ${ownedFallers.length === 1 ? 'is' : 'are'} close to a price drop. If you were selling anyway, doing it before tonight's update saves £0.1m.</p>`
+    : '';
+
+  container.innerHTML = `
+    ${watch.calibrating ? '<p class="tool-advice">FPL is recalibrating price changes right now, so projections may be off.</p>' : ''}
+    ${warning}
+    <div class="price-columns">
+      <div class="rec-position-block"><div class="rec-position-label">Rising</div>${watch.risers.map(row).join('') || '<p class="empty-text">No one close to a rise.</p>'}</div>
+      <div class="rec-position-block"><div class="rec-position-label">Falling</div>${watch.fallers.map(row).join('') || '<p class="empty-text">No one close to a fall.</p>'}</div>
+    </div>
+  `;
 }
 
 // ---------------------------------------------------------------------

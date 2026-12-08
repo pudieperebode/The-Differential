@@ -393,7 +393,7 @@ export function buildModel(bootstrap, fixtures, liveByEvent = new Map()) {
     });
   }
 
-  const model = { bootstrap, horizon, nextEventId: horizon[0] ?? null, teamRatings, leagueAvg, fixtureMap, projections };
+  const model = { bootstrap, horizon, nextEventId: horizon[0] ?? null, teamRatings, leagueAvg, goalLevel, fixtureMap, projections };
   assignTagsAndReasons(model);
   return model;
 }
@@ -519,23 +519,39 @@ export function getDifferentials(model, count = 8, ownershipCeiling = 10) {
 }
 
 /**
- * Teams whose next `n` gameweeks all have a fixture and every one of
- * those fixtures is rated <= maxDifficulty, with their best picks.
+ * Teams with the easiest runs over their next `n` gameweeks, relative to
+ * their own strength. For each fixture, compares the goals they're
+ * expected to score and concede with what they'd expect against an
+ * average opponent at a neutral ground. `ease` 1.2 means the run is about
+ * 20% kinder than average. Runs with a blank gameweek are skipped.
+ *
+ * Uses the model's team ratings rather than FPL's 1-5 difficulty, which
+ * is too coarse to separate teams (most fixtures are rated 3).
  */
-export function getFixtureSwingPicks(model, n = 3, maxDifficulty = 2, playersPerTeam = 2) {
+export function getFixtureSwingPicks(model, n = 3, minEase = 1.1, playersPerTeam = 2, maxTeams = 4) {
   const events = model.horizon.slice(0, n);
   if (events.length < n) return [];
 
   return model.bootstrap.teams
-    .filter((team) => {
-      const byEvent = model.fixtureMap.get(team.id);
-      return events.every((e) => {
-        const list = byEvent.get(e);
-        return list.length > 0 && list.every((fx) => fx.difficulty <= maxDifficulty);
-      });
+    .map((team) => {
+      const rating = model.teamRatings.get(team.id);
+      const lists = events.map((e) => model.fixtureMap.get(team.id).get(e));
+      if (!rating || lists.some((list) => list.length === 0)) return null;
+      const neutralFor = model.goalLevel * rating.attack / model.leagueAvg;
+      const neutralAgainst = model.goalLevel * rating.defence / model.leagueAvg;
+      const all = lists.flat();
+      const ease = all.reduce((s, fx) =>
+        s + (fx.goalsFor / neutralFor + neutralAgainst / fx.goalsAgainst) / 2, 0) / all.length;
+      const avgDifficulty = all.reduce((s, fx) => s + fx.difficulty, 0) / all.length;
+      return { team, ease, avgDifficulty };
     })
-    .map((team) => ({
+    .filter((entry) => entry && entry.ease >= minEase)
+    .sort((a, b) => b.ease - a.ease)
+    .slice(0, maxTeams)
+    .map(({ team, ease, avgDifficulty }) => ({
       team,
+      ease,
+      avgDifficulty,
       players: [...model.projections.values()]
         .filter((pr) => pr.player.team === team.id && pr.tag !== 'Avoid')
         .sort((a, b) => b.weightedXPts - a.weightedXPts)

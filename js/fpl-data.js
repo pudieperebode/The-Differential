@@ -247,6 +247,29 @@ export async function getEntryPicks(entryId, eventId) {
   return fetchFromProxy(`entry/${entryId}/event/${eventId}/picks/`);
 }
 
+/**
+ * A manager's season so far: points, bank and transfers per gameweek,
+ * plus which chips they've played and when.
+ */
+export async function getEntryHistory(entryId) {
+  return fetchFromProxy(`entry/${entryId}/history/`);
+}
+
+/**
+ * Every transfer a manager has made this season, with the price paid -
+ * used to work out selling prices.
+ */
+export async function getEntryTransfers(entryId) {
+  return fetchFromProxy(`entry/${entryId}/transfers/`);
+}
+
+/**
+ * First page (up to 50 managers) of a classic league's standings.
+ */
+export async function getLeagueStandings(leagueId) {
+  return fetchFromProxy(`leagues-classic/${leagueId}/standings/`);
+}
+
 // ---------------------------------------------------------------------
 // Set-piece takers
 // ---------------------------------------------------------------------

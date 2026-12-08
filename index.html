@@ -48,7 +48,7 @@
 
     <section id="section-fixture-swing">
       <h2 class="section-label">Fixture Swing Picks</h2>
-      <p class="section-note">Teams with 3 straight easy gameweeks ahead (every fixture rated 1–2) — a genuine run worth targeting, not just one good match.</p>
+      <p class="section-note">Teams whose next 3 gameweeks are at least 10% kinder than facing average opponents (judged on expected goals for and against, no blanks), easiest first — a genuine run worth targeting, not just one good match.</p>
       <div id="fixture-swing-container">
         <p class="loading-text">Loading…</p>
       </div>
@@ -97,6 +97,14 @@
       <p class="section-note">Low ownership players whose underlying stats and fixtures actually support picking them — not just "low owned with decent form".</p>
       <div id="differentials-container">
         <p class="loading-text">Loading players…</p>
+      </div>
+    </section>
+
+    <section id="section-price-watch">
+      <h2 class="section-label">Price Changes</h2>
+      <p class="section-note">Players closest to a price change, from FPL's own price change projections. Your squad's players are highlighted once your team is loaded.</p>
+      <div id="price-watch-container">
+        <p class="loading-text">Loading prices…</p>
       </div>
     </section>
 
@@ -206,6 +214,31 @@
       <details class="explainer-item">
         <summary>Get / Monitor / Avoid and Keep / Monitor / Sell</summary>
         <p>Players are compared with regular starters in the same position on expected points over the next 5 gameweeks (nearer gameweeks count more). "Get"/"Keep" is the top 15%, "Avoid"/"Sell" is the bottom 30% or anyone flagged as a doubt, and everyone else is "Monitor". These labels don't consider price yet — a cheap bench player can show "Sell" even if they're doing their job.</p>
+      </details>
+
+      <details class="explainer-item">
+        <summary>Transfer suggestions</summary>
+        <p>For each possible swap that fits your budget (selling price plus bank) and the 3-per-club limit, the dashboard works out your best legal starting XI and captain for each of the next 4 gameweeks, before and after. The gain is the difference. That means upgrading a bench player who would never start scores low, and a player with a blank week scores nothing that week. Moves are suggested one at a time. A free transfer under +1.5 is marked "Marginal" — saving it can be better. A move that needs a −4 hit is only marked worth it if it gains at least 5 expected points, leaving a margin for the model being wrong.</p>
+      </details>
+
+      <details class="explainer-item">
+        <summary>Selling prices and free transfers</summary>
+        <p>FPL keeps half of any price rise when you sell (rounded down to £0.1m), but passes on a price drop in full. The price you paid comes from your public transfer history; players kept from your original squad are assumed bought at their start-of-season price. Free transfers are counted by replaying your season: +1 each gameweek up to the cap, minus transfers made, with Wildcard and Free Hit weeks leaving the count unchanged. Both are worked out from public data, so treat them as close estimates and double-check on the FPL site.</p>
+      </details>
+
+      <details class="explainer-item">
+        <summary>Chip planner</summary>
+        <p>Uses your current squad's expected points for the next 5 gameweeks. Bench Boost: the week your bench is expected to score most. Triple Captain: the week your best captain is expected to score most. Free Hit: your weakest week — most valuable when several of your starters have no fixture. Wildcard: depends on how many of your players are rated Sell. Each half of the season has its own set of chips, and unused ones are lost at the deadline.</p>
+      </details>
+
+      <details class="explainer-item">
+        <summary>Effective ownership (EO) and rivals</summary>
+        <p>Effective ownership is the average of each rival's multiplier for a player: 0 on the bench, 1 starting, 2 as captain, 3 as triple captain. 150% means rivals on average get 1.5× that player's points. If your EO is lower than theirs, every point he scores costs you ground ("Threats"); if it's higher, you gain ("Your edges"). The dashboard compares you with the 15 rivals closest to you in the standings, using their teams from the last deadline.</p>
+      </details>
+
+      <details class="explainer-item">
+        <summary>Price changes</summary>
+        <p>FPL publishes how close each player is to a price change: 100% means a rise is due, −100% a fall. "Expected tonight" means FPL's own projection for tonight's update crosses that line. Rises and falls are £0.1m. Use this to time a transfer you were already planning, not as a reason to make one.</p>
       </details>
 
       <details class="explainer-item">
