@@ -78,15 +78,26 @@ export async function getSetPieceNotes() {
 
 /**
  * Loads everything needed to power the dashboard in one call.
- * Returns { bootstrap, fixtures, setPieceNotes }.
+ * Returns { bootstrap, fixtures }. Set-piece takers come from player
+ * data in bootstrap, so the set-piece notes endpoint isn't fetched here.
  */
 export async function loadDashboardData() {
-  const [bootstrap, fixtures, setPieceNotes] = await Promise.all([
+  const [bootstrap, fixtures] = await Promise.all([
     getBootstrapData(),
     getFixtures(),
-    getSetPieceNotes(),
   ]);
-  return { bootstrap, fixtures, setPieceNotes };
+  return { bootstrap, fixtures };
+}
+
+/**
+ * True for a fixture that hasn't been played yet AND has actually been
+ * scheduled. Postponed / not-yet-rearranged matches come back from the
+ * API with event: null and kickoff_time: null - new Date(null) is 1970,
+ * so without this check they'd sort to the front and be treated as a
+ * team's "next" fixture.
+ */
+function isScheduledUpcoming(f) {
+  return !f.finished && f.event != null && f.kickoff_time != null;
 }
 
 // ---------------------------------------------------------------------
@@ -608,7 +619,7 @@ export function getTeamRecentForm(teamId, fixtures, n = 5) {
  */
 export function getNextFixture(teamId, fixtures) {
   const upcoming = fixtures
-    .filter((f) => !f.finished && (f.team_h === teamId || f.team_a === teamId))
+    .filter((f) => isScheduledUpcoming(f) && (f.team_h === teamId || f.team_a === teamId))
     .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
 
   if (upcoming.length === 0) return null;
@@ -627,7 +638,7 @@ export function getNextFixture(teamId, fixtures) {
  */
 export function getUpcomingFixturesWithDifficulty(teamId, fixtures, n = 5) {
   return fixtures
-    .filter((f) => !f.finished && (f.team_h === teamId || f.team_a === teamId))
+    .filter((f) => isScheduledUpcoming(f) && (f.team_h === teamId || f.team_a === teamId))
     .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time))
     .slice(0, n)
     .map((f) => {

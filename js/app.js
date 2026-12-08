@@ -26,7 +26,7 @@ const STORAGE_KEY_NAME = 'fpl_dashboard_name';
 const STORAGE_KEY_TEAM_ID = 'fpl_dashboard_team_id';
 const STORAGE_KEY_THEME = 'fpl_dashboard_theme';
 
-let bootstrap, fixtures, setPieceNotes;
+let bootstrap, fixtures;
 let teamsById, playersByName;
 
 applyTheme(localStorage.getItem(STORAGE_KEY_THEME) || 'light');
@@ -34,6 +34,17 @@ wireUpThemeToggle();
 initSound();
 
 init();
+
+// Escapes text before it goes into innerHTML, for anything a person typed
+// (their saved name, an FPL team name) rather than trusted API fields.
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
@@ -51,7 +62,7 @@ function wireUpThemeToggle() {
 
 async function init() {
   try {
-    ({ bootstrap, fixtures, setPieceNotes } = await loadDashboardData());
+    ({ bootstrap, fixtures } = await loadDashboardData());
   } catch (err) {
     document.querySelector('.wrap').innerHTML =
       `<p class="empty-text">Couldn't load FPL data right now (${err.message}). Try refreshing.</p>`;
@@ -526,8 +537,8 @@ function renderSquadSetupForm(container, existingName, existingTeamId) {
     <div class="setup-card">
       <p class="setup-hint">Enter your name for a personal greeting, and your FPL Team ID to pull in your actual squad (read-only — no login needed). Your Team ID is the number in your FPL team URL, e.g. fantasy.premierleague.com/entry/<strong>1234567</strong>/event/1.</p>
       <div class="setup-row">
-        <input type="text" id="setup-name" class="lookup-input" placeholder="Your name" value="${existingName || ''}" />
-        <input type="text" id="setup-team-id" class="lookup-input" placeholder="Your FPL Team ID" value="${existingTeamId || ''}" />
+        <input type="text" id="setup-name" class="lookup-input" placeholder="Your name" value="${escapeHtml(existingName)}" />
+        <input type="text" id="setup-team-id" class="lookup-input" placeholder="Your FPL Team ID" value="${escapeHtml(existingTeamId)}" />
         <button class="lookup-button" id="setup-save">Save</button>
       </div>
     </div>
@@ -628,7 +639,7 @@ async function loadAndRenderSquad(container, teamId) {
 
   container.innerHTML = `
     <div class="squad-header">
-      <span style="font-weight:600">${entryInfo.name}</span>
+      <span style="font-weight:600">${escapeHtml(entryInfo.name)}</span>
       <button class="squad-edit-link" id="squad-edit">Change team</button>
     </div>
     ${captainCalloutHtml}
