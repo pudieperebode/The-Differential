@@ -74,96 +74,33 @@ function escapeHtml(value) {
 // the FPL data is loaded once - and the back button, bookmarks and
 // shared links all work.
 
-// Transitions work like page swipes in a phone app:
-//   forward (moving right along the menu): the new page slides in from
-//     the right edge on top, while the old one drifts left and dims
-//   back: the old page slides off to the right, revealing the new page
-//     drifting in from the left underneath
-// The old page is pinned where you were looking while it moves away.
-
-const PAGE_TRANSITION_MS = 420;
-let pageTransitionCleanup = null;
-
-function prefersReducedMotion() {
-  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-}
-
 function showPage(scrollToTop) {
   const requested = window.location.hash.replace('#', '');
   const page = PAGES.includes(requested) ? requested : 'dashboard';
   if (page === currentPage) return;
 
-  // A new switch mid-animation: snap the previous one to its end state.
-  if (pageTransitionCleanup) pageTransitionCleanup();
-
+  // Slide in from the right when moving right along the menu, from the
+  // left when going back. The first page shown just fades in.
   const direction = currentPage === null ? 'none'
     : PAGES.indexOf(page) > PAGES.indexOf(currentPage) ? 'forward' : 'back';
-  const oldEl = currentPage ? document.querySelector(`.page[data-page="${currentPage}"]`) : null;
-  const newEl = document.querySelector(`.page[data-page="${page}"]`);
   currentPage = page;
 
+  document.querySelectorAll('.page').forEach((el) => {
+    const isTarget = el.dataset.page === page;
+    el.hidden = !isTarget;
+    if (isTarget) {
+      el.dataset.enter = direction;
+      // Restart the entrance animation even if this page was shown before.
+      el.classList.remove('is-entering');
+      void el.offsetWidth;
+      el.classList.add('is-entering');
+    }
+  });
   document.querySelectorAll('.page-nav-link').forEach((link) => {
     if (link.dataset.page === page) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-
-  // Where the new page should start: just under the sticky menu if you'd
-  // scrolled down into the content, otherwise leave the scroll alone.
-  const container = newEl.parentElement;
-  const nav = document.querySelector('.page-nav');
-  const navHeight = nav ? nav.offsetHeight : 0;
-  const containerTop = container.getBoundingClientRect().top + window.scrollY;
-  const targetScroll = containerTop - navHeight;
-  const scrolledInto = window.scrollY - targetScroll; // > 0 when inside the content
-
-  document.querySelectorAll('.page').forEach((el) => {
-    if (el !== newEl && el !== oldEl) el.hidden = true;
-  });
-
-  const animate = direction !== 'none' && oldEl && !prefersReducedMotion();
-
-  if (animate) {
-    // Pin the old page so the part you were reading stays put while the
-    // window scrolls up to the start of the new page.
-    oldEl.style.top = `${-Math.max(0, scrolledInto)}px`;
-    oldEl.classList.add('is-leaving');
-    oldEl.dataset.motion = direction;
-  } else if (oldEl) {
-    oldEl.hidden = true;
-  }
-
-  newEl.hidden = false;
-  newEl.dataset.motion = direction;
-  newEl.classList.remove('is-entering');
-  void newEl.offsetWidth; // restart the animation if this page was shown before
-  newEl.classList.add('is-entering');
-  container.classList.toggle('is-transitioning', !!animate);
-
-  if (scrollToTop && scrolledInto > 0) window.scrollTo(0, targetScroll);
-
-  const onAnimationEnd = (e) => {
-    if (e.target === newEl) cleanup();
-  };
-  const cleanup = () => {
-    if (pageTransitionCleanup !== cleanup) return;
-    pageTransitionCleanup = null;
-    clearTimeout(timer);
-    newEl.removeEventListener('animationend', onAnimationEnd);
-    if (oldEl && oldEl !== newEl) {
-      oldEl.hidden = true;
-      oldEl.classList.remove('is-leaving');
-      oldEl.style.top = '';
-      delete oldEl.dataset.motion;
-    }
-    newEl.classList.remove('is-entering');
-    delete newEl.dataset.motion;
-    container.classList.remove('is-transitioning');
-  };
-  // animationend is the normal finish; the timer covers browsers or
-  // states where it doesn't fire.
-  const timer = setTimeout(cleanup, PAGE_TRANSITION_MS + 120);
-  newEl.addEventListener('animationend', onAnimationEnd);
-  pageTransitionCleanup = cleanup;
+  if (scrollToTop) window.scrollTo(0, 0);
 }
 
 function wireUpPages() {
