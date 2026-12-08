@@ -1574,3 +1574,25 @@ body.is-loading {
     box-shadow: none;
   }
 }
+
+/* Shown when the FPL data can't be loaded */
+.load-error {
+  max-width: 520px;
+  margin: 24px auto;
+  padding: 22px 24px;
+  text-align: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+}
+
+.load-error-title {
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.load-error-detail {
+  font-size: 0.85rem;
+  color: var(--mid);
+  margin: 0 0 16px;
+}

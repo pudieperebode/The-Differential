@@ -24,12 +24,38 @@ const cache = {
   elementSummaries: new Map(), // playerId -> summary data
 };
 
+const MAX_RETRIES = 2;
+
+/**
+ * Fetches through the proxy, retrying briefly when FPL's servers or the
+ * connection have a hiccup (5xx responses or network errors). Errors
+ * like 404 - e.g. a wrong Team ID - fail straight away, since retrying
+ * won't change the answer.
+ */
 async function fetchFromProxy(path) {
-  const response = await fetch(PROXY_BASE + encodeURIComponent(path));
-  if (!response.ok) {
+  for (let attempt = 0; ; attempt++) {
+    let response;
+    try {
+      response = await fetch(PROXY_BASE + encodeURIComponent(path));
+    } catch (err) {
+      if (attempt < MAX_RETRIES) {
+        await wait(700 * (attempt + 1));
+        continue;
+      }
+      throw new Error(`Couldn't reach the server for ${path}`);
+    }
+
+    if (response.ok) return response.json();
+    if (response.status >= 500 && attempt < MAX_RETRIES) {
+      await wait(700 * (attempt + 1));
+      continue;
+    }
     throw new Error(`Failed to fetch ${path}: ${response.status}`);
   }
-  return response.json();
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**

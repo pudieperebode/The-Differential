@@ -220,8 +220,15 @@ async function init() {
     // Score every player once; all sections below read from this.
     model = buildModel(bootstrap, fixtures, liveByEvent);
   } catch (err) {
-    document.querySelector('.wrap').innerHTML =
-      `<p class="empty-text">Couldn't load FPL data right now (${escapeHtml(err.message)}). Try refreshing.</p>`;
+    document.getElementById('gw-label').textContent = 'Couldn\'t load gameweek';
+    document.querySelector('.wrap').innerHTML = `
+      <div class="load-error">
+        <p class="load-error-title">Couldn't load FPL data right now</p>
+        <p class="load-error-detail">FPL's servers or your connection had a hiccup (${escapeHtml(err.message)}). This is usually brief, especially around deadlines.</p>
+        <button class="lookup-button" id="load-retry" type="button">Try again</button>
+      </div>
+    `;
+    document.getElementById('load-retry').addEventListener('click', () => window.location.reload());
     hideLoader();
     return;
   }
