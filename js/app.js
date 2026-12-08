@@ -43,6 +43,7 @@ import { initSound } from './sound.js';
 const STORAGE_KEY_NAME = 'fpl_dashboard_name';
 const STORAGE_KEY_TEAM_ID = 'fpl_dashboard_team_id';
 const STORAGE_KEY_THEME = 'fpl_dashboard_theme';
+const STORAGE_KEY_LEAGUE = 'fpl_dashboard_league_id';
 
 let bootstrap, fixtures, model;
 let teamsById, playersByName;
@@ -174,11 +175,6 @@ function wireUpTableFilters() {
 }
 
 // ---------------------------------------------------------------------
-// ---------------------------------------------------------------------
-// Masthead
-// ---------------------------------------------------------------------
-
-// ---------------------------------------------------------------------
 // Club badges
 // ---------------------------------------------------------------------
 
@@ -194,6 +190,10 @@ function badgeImgHtml(team, sizeClass = 'club-badge') {
   if (!team) return '';
   return `<img src="${badgeUrl(team)}" alt="${team.name}" class="${sizeClass}" onerror="this.style.display='none'" />`;
 }
+
+// ---------------------------------------------------------------------
+// Masthead
+// ---------------------------------------------------------------------
 
 function renderMasthead() {
   const currentEvent = bootstrap.events.find((e) => e.is_current) ||
@@ -825,8 +825,6 @@ function renderChipCard(squadIds, history) {
 // ---------------------------------------------------------------------
 // Mini-league rivals
 // ---------------------------------------------------------------------
-
-const STORAGE_KEY_LEAGUE = 'fpl_dashboard_league_id';
 
 function setUpRivals(entryInfo, myPicks, eventId) {
   const container = document.getElementById('rivals-container');

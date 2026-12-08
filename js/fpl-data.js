@@ -118,17 +118,6 @@ export async function loadDashboardData() {
   return { bootstrap, fixtures, liveByEvent };
 }
 
-/**
- * True for a fixture that hasn't been played yet AND has actually been
- * scheduled. Postponed / not-yet-rearranged matches come back from the
- * API with event: null and kickoff_time: null - new Date(null) is 1970,
- * so without this check they'd sort to the front and be treated as a
- * team's "next" fixture.
- */
-function isScheduledUpcoming(f) {
-  return !f.finished && f.event != null && f.kickoff_time != null;
-}
-
 // ---------------------------------------------------------------------
 // League table
 // ---------------------------------------------------------------------
@@ -311,44 +300,6 @@ export function getSetPieceTakersFromPlayerData(bootstrap) {
   }
 
   return takersByTeam;
-}
-
-/**
- * Finds a team's next unplayed fixture, along with the opponent's ID and
- * whether the team is playing at home.
- */
-export function getNextFixture(teamId, fixtures) {
-  const upcoming = fixtures
-    .filter((f) => isScheduledUpcoming(f) && (f.team_h === teamId || f.team_a === teamId))
-    .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
-
-  if (upcoming.length === 0) return null;
-
-  const fixture = upcoming[0];
-  const isHome = fixture.team_h === teamId;
-  const opponentId = isHome ? fixture.team_a : fixture.team_h;
-
-  return { fixture, isHome, opponentId };
-}
-
-/**
- * Returns a team's next N upcoming fixtures with FPL's own difficulty
- * rating (1 = easiest, 5 = hardest) from that team's point of view.
- * Used for the fixture difficulty ticker.
- */
-export function getUpcomingFixturesWithDifficulty(teamId, fixtures, n = 5) {
-  return fixtures
-    .filter((f) => isScheduledUpcoming(f) && (f.team_h === teamId || f.team_a === teamId))
-    .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time))
-    .slice(0, n)
-    .map((f) => {
-      const isHome = f.team_h === teamId;
-      return {
-        opponentId: isHome ? f.team_a : f.team_h,
-        difficulty: isHome ? f.team_h_difficulty : f.team_a_difficulty,
-        isHome,
-      };
-    });
 }
 
 // ---------------------------------------------------------------------
