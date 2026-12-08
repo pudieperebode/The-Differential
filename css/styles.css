@@ -1485,26 +1485,80 @@ body.is-loading {
 }
 
 /* ---------------------------------------------------------------- */
-/* Page transitions                                                  */
+/* Page transitions - app-style swipes                               */
 /* ---------------------------------------------------------------- */
 
-.page.is-entering {
-  animation: page-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+/* Forward (moving right along the menu): the new page slides in from
+   the right on top, the old page drifts left underneath and dims.
+   Back: the old page slides off to the right on top, revealing the new
+   page drifting in from the left. app.js sets data-motion and pins the
+   leaving page in place with position: absolute. */
+
+.pages {
+  position: relative;
 }
 
-.page.is-entering[data-enter="forward"] { --page-from: 18px; }
-.page.is-entering[data-enter="back"] { --page-from: -18px; }
-.page.is-entering[data-enter="none"] { --page-from: 0px; }
+/* While two pages overlap, give them a solid background so the top one
+   properly covers the one underneath. */
+.pages.is-transitioning .page {
+  background: var(--cream);
+}
 
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateX(var(--page-from, 0px));
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.page.is-leaving {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.page.is-entering,
+.page.is-leaving {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+}
+
+/* Which page is on top, and the shadow along its leading edge */
+.page.is-entering[data-motion="forward"],
+.page.is-leaving[data-motion="back"] {
+  z-index: 2;
+  box-shadow: -18px 0 36px rgba(0, 0, 0, 0.10);
+}
+
+.page.is-leaving[data-motion="forward"],
+.page.is-entering[data-motion="back"] {
+  z-index: 1;
+}
+
+.page.is-entering[data-motion="forward"] { animation-name: page-in-from-right; }
+.page.is-leaving[data-motion="forward"]  { animation-name: page-out-to-left; }
+.page.is-leaving[data-motion="back"]     { animation-name: page-out-to-right; }
+.page.is-entering[data-motion="back"]    { animation-name: page-in-from-left; }
+.page.is-entering[data-motion="none"]    { animation-name: page-fade; animation-duration: 0.3s; }
+
+@keyframes page-in-from-right {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+@keyframes page-out-to-left {
+  from { transform: none; opacity: 1; }
+  to { transform: translateX(-30%); opacity: 0.4; }
+}
+
+@keyframes page-out-to-right {
+  from { transform: none; }
+  to { transform: translateX(100%); }
+}
+
+@keyframes page-in-from-left {
+  from { transform: translateX(-30%); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes page-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Respect "reduce motion": no spinning or sliding, just quick fades. */
@@ -1514,12 +1568,9 @@ body.is-loading {
     animation: none;
   }
 
-  .page.is-entering {
+  .page.is-entering,
+  .page.is-entering[data-motion] {
     animation: page-fade 0.2s ease both;
-  }
-
-  @keyframes page-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    box-shadow: none;
   }
 }
