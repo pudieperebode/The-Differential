@@ -25,7 +25,8 @@ the HTML file directly - this runs the function locally too.
 - `css/styles.css` - visual design (matchday team-sheet look: hairline rules, one serif numeral as the hero, gold/clay verdict tags)
 - `js/app.js` - renders data into the DOM
 - `netlify/functions/fpl-proxy.js` - the CORS proxy (see above)
-- `js/fpl-data.js` - fetches and analyzes all FPL data
+- `js/fpl-data.js` - fetches FPL data, plus the league table and set-piece helpers
+- `js/model.js` - the expected points model that scores every player
 
 ## Running it locally
 
@@ -48,44 +49,69 @@ fail because there's no server running the proxy function.
 - `getBootstrapData()` - all players, teams, gameweeks
 - `getFixtures()` - every match, past and upcoming
 - `getElementSummary(playerId)` - one player's per-gameweek history + upcoming fixtures
-- `getSetPieceNotes()` - official set-piece notes (often sparse early season)
-- `loadDashboardData()` - fetches bootstrap + fixtures + set-piece notes in one call
+- `getEventLive(eventId)` - every player's minutes/starts for one gameweek
+- `getSetPieceNotes()` - official set-piece notes (often sparse early season; not loaded by default)
+- `loadDashboardData()` - fetches bootstrap + fixtures, then the last 4 finished gameweeks' live data
 
-### Feature functions
+### Other helpers
 | Feature | Function | Notes |
 |---|---|---|
 | Set-piece takers | `getSetPieceTakersFromPlayerData(bootstrap)` | Uses `penalties_order`/`direct_freekicks_order`/`corners_and_indirect_freekicks_order` from player data - more reliable than the notes endpoint early in the season |
-| Fixture difficulty / team form | `getTeamRecentForm(teamId, fixtures, n)` | Goals scored/conceded and clean sheets over last N games |
-| Defender clean sheet likelihood | `getCleanSheetLikelihood(teamId, fixtures)` | Blends own defensive form + opponent's attacking form + home/away |
-| Opponent-specific history | `getHistoryAgainstOpponent(elementSummary, opponentTeamId)` | Current season only - the API doesn't expose opponent-level detail for past seasons |
-| "Worth selecting" verdict | `getSelectionVerdict(player, elementSummary, bootstrap, fixtures)` | Combines form + opponent history + opponent weakness into a plain-language verdict |
+| League table | `getLeagueTable(bootstrap, fixtures, filter)` | Built from results, live while games are in progress |
+| Opponent-specific history | `getHistoryAgainstOpponent(elementSummary, opponentTeamId)` | Current season only. Shown for interest - too small a sample to drive decisions |
+
+## What's in `model.js` - expected points
+
+`buildModel(bootstrap, fixtures, liveByEvent)` scores every player once per
+page load. For each of the next 5 gameweeks it estimates expected points
+(xPts) using this season's scoring rules from `game_config.scoring`:
+
+- **Team ratings** - attack and defence in expected goals per match, built
+  from players' xG and xGC (the API's own team strength fields are 0 this
+  season). The overall goal level is calibrated to actual goals scored.
+- **Per fixture** - expected goals for/against with a home/away
+  adjustment; clean sheet chance is `e^-goalsAgainst` (Poisson).
+- **Per player** - xG, xA, defensive contributions, saves, bonus and card
+  rates per 90, shrunk toward the position average for low-minute players.
+- **Playing time** - chance of starting from the last 4 gameweeks
+  (weighted 70%) and the season (30%), multiplied by FPL's chance of
+  playing. It multiplies the points instead of adding a bonus.
+- **Double / blank gameweeks** - grouped by gameweek, so a double adds both
+  fixtures and a blank scores 0.
+
+Tags compare a player with regular starters in the same position on
+weighted xPts (nearer gameweeks count more): top 15% = Get/Keep, bottom
+30% or flagged = Avoid/Sell, otherwise Monitor.
+
+| Function | Used for |
+|---|---|
+| `getTopByPosition(model, elementType, count)` | Players to Target |
+| `getDifferentials(model, count, ownershipCeiling)` | Differentials Watch |
+| `getFixtureSwingPicks(model, n, maxDifficulty, perTeam)` | Fixture Swing Picks |
+| `getCaptainOptions(model, playerIds, count)` | Captain options (next gameweek only) |
+| `getCleanSheetOutlook(model, teamId)` | Clean Sheet Watch |
+| `getNextGameweekVerdict(model, playerId)` | Player vs Next Opponent |
+
+It's a rough model with sensible default weightings, not one fitted to
+past results - treat the numbers as a way to compare players, not exact
+predictions. FPL's own `ep_next` is shown next to it as a sense check.
 
 ## A known limitation worth remembering
 
 `element-summary`'s `history_past` field only gives season-level totals
 for previous years - no opponent breakdown. So "goal involvement vs this
 opponent" can only be calculated from the *current* season with this API.
-Getting multi-season opponent history would require a different data
-source (e.g. a community-maintained historical dataset).
-
-## Small-sample handling
-
-Early in the season, "last 5 games" and "history vs this opponent" will
-often be based on 1-2 matches. Every relevant function returns an
-`isSmallSample` flag - the UI should surface this honestly (e.g. "Building
-history..." or "Insufficient data yet") rather than presenting thin data
-with false confidence.
 
 ## Example usage
 
 ```js
-import { loadDashboardData, getElementSummary, getSelectionVerdict } from './js/fpl-data.js';
+import { loadDashboardData } from './js/fpl-data.js';
+import { buildModel, getNextGameweekVerdict } from './js/model.js';
 
-const { bootstrap, fixtures } = await loadDashboardData();
+const { bootstrap, fixtures, liveByEvent } = await loadDashboardData();
+const model = buildModel(bootstrap, fixtures, liveByEvent);
 
 const player = bootstrap.elements.find((p) => p.web_name === 'Saka');
-const summary = await getElementSummary(player.id);
-
-const verdict = getSelectionVerdict(player, summary, bootstrap, fixtures);
-console.log(verdict.verdict); // e.g. "Strong pick"
+const { verdict, projection } = getNextGameweekVerdict(model, player.id);
+console.log(verdict, projection.xPtsNext.toFixed(1)); // e.g. "Strong pick 5.2"
 ```

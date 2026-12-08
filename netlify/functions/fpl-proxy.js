@@ -24,6 +24,7 @@ const ALLOWED_PREFIXES = [
   'element-summary',
   'team/set-piece-notes',
   'entry',
+  'event/',
 ];
 
 exports.handler = async (event) => {

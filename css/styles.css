@@ -592,6 +592,44 @@ a {
   margin-bottom: 4px;
 }
 
+/* Expected points per gameweek strip in the player modal */
+.xpts-by-gw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.xpts-gw {
+  font-size: 0.74rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--mid-bg);
+  color: var(--mid);
+}
+
+.xpts-gw .num {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.xpts-gw.is-double { background: var(--good-bg); color: var(--good); }
+.xpts-gw.is-blank { background: var(--risk-bg); color: var(--risk); }
+
+/* Expected points on each My Squad row */
+.squad-xpts {
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--mid);
+  flex-shrink: 0;
+}
+
+.muted {
+  color: var(--mid);
+}
+
 /* ---------------------------------------------------------------- */
 /* My Squad / setup form                                             */
 /* ---------------------------------------------------------------- */
@@ -808,6 +846,40 @@ section {
 .fdr-1, .fdr-2 { background: var(--good-bg); color: var(--good); }
 .fdr-3 { background: var(--mid-bg); color: var(--mid); }
 .fdr-4, .fdr-5 { background: var(--risk-bg); color: var(--risk); }
+
+/* Blank gameweek: an empty, dashed slot rather than a colored chip */
+.fdr-blank {
+  background: transparent;
+  color: var(--mid);
+  border: 1px dashed var(--card-border);
+}
+
+/* One cell per gameweek; double gameweeks stack two chips */
+.ticker-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.ticker-cell.is-double .fdr-chip {
+  font-size: 0.66rem;
+  padding: 2px 0;
+}
+
+.ticker-header {
+  padding: 6px 0;
+}
+
+.ticker-gw {
+  width: 40px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--mid);
+}
 
 /* ---------------------------------------------------------------- */
 /* Data table (league table, differentials, set-piece takers)         */

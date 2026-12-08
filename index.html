@@ -48,7 +48,7 @@
 
     <section id="section-fixture-swing">
       <h2 class="section-label">Fixture Swing Picks</h2>
-      <p class="section-note">Teams with 3 straight easy fixtures ahead — a genuine run worth targeting, not just one good match.</p>
+      <p class="section-note">Teams with 3 straight easy gameweeks ahead (every fixture rated 1–2) — a genuine run worth targeting, not just one good match.</p>
       <div id="fixture-swing-container">
         <p class="loading-text">Loading…</p>
       </div>
@@ -56,7 +56,7 @@
 
     <section id="section-recommendations">
       <h2 class="section-label">Players to Target</h2>
-      <p class="section-note">Scored on fixture run, nailed-minutes reliability, underlying stats, and set-piece involvement — a heuristic, not a guarantee. Injury/rotation doubts are excluded here.</p>
+      <p class="section-note">Ranked by expected points over the next 5 gameweeks — built from xG, xA, clean sheet odds, defensive contributions and recent starts. An estimate, not a guarantee. Injury doubts are excluded here.</p>
       <div id="recommendations-container">
         <p class="loading-text">Loading recommendations…</p>
       </div>
@@ -85,8 +85,8 @@
     </section>
 
     <section id="section-ticker">
-      <h2 class="section-label">Fixture Difficulty — Next 5</h2>
-      <p class="section-note">Lower numbers (green) are easier fixtures based on FPL's difficulty rating.</p>
+      <h2 class="section-label">Fixture Difficulty — Next 5 Gameweeks</h2>
+      <p class="section-note">Green is an easier fixture, based on FPL's difficulty rating. Two chips in one column is a double gameweek; a dashed — is a blank.</p>
       <div class="ticker panel" id="ticker-container">
         <p class="loading-text">Loading fixtures…</p>
       </div>
@@ -110,7 +110,7 @@
 
     <section id="section-clean-sheets">
       <h2 class="section-label">Clean Sheet Watch</h2>
-      <p class="section-note">Blends each team's recent defensive form with their next opponent's recent attacking form.</p>
+      <p class="section-note">Chance of a clean sheet next gameweek, from each team's expected goals conceded vs their opponent's expected goals scored.</p>
       <div id="clean-sheet-container">
         <p class="loading-text">Loading team form…</p>
       </div>
@@ -118,7 +118,7 @@
 
     <section id="section-lookup">
       <h2 class="section-label">Player vs Next Opponent</h2>
-      <p class="section-note">Search a player to see their goal-involvement history against their next opponent, and whether it's worth selecting them.</p>
+      <p class="section-note">Search a player to see their expected points next gameweek and how that compares with others in their position.</p>
       <div class="lookup-row">
         <input
           type="text"
@@ -169,6 +169,11 @@
       <p class="section-note">What the terms and colors on this page actually mean.</p>
 
       <details class="explainer-item">
+        <summary>Expected points (xPts)</summary>
+        <p>An estimate of how many FPL points a player will score in a gameweek, using this season's scoring rules: appearance points (from their chance of starting), goals and assists (from xG and xA, scaled by how strong the opponent's defence is), clean sheet chance, goals conceded, defensive contribution points, saves and bonus. A double gameweek adds both games; a blank scores zero. FPL's own estimate is shown alongside it as a sense check. It's a rough model, not a calibrated forecast — use it to compare players, not to predict exact scores.</p>
+      </details>
+
+      <details class="explainer-item">
         <summary>Fixture Difficulty Rating (FDR)</summary>
         <p>FPL's own 1–5 rating of how tough a fixture looks, from that team's point of view. 1–2 (green) is an easier fixture, 3 (gray) is average, 4–5 (coral) is a tough one. It's a blunt tool — a good defense on paper can still concede, and vice versa — so treat it as a starting point, not gospel.</p>
       </details>
@@ -180,17 +185,17 @@
 
       <details class="explainer-item">
         <summary>Nailed-on starter vs rotation risk</summary>
-        <p>Based on how many of the team's finished games a player has actually started this season. A high ratio means they're rarely rested or benched — a more reliable source of points than a talented player who might not even play.</p>
+        <p>Based mostly on how many of the team's last 4 gameweeks a player started, blended with their season-long start rate. Recent starts count more, so a player who has just lost their place no longer looks nailed. The chance of starting multiplies their expected points — a 50% starter gets roughly half the points.</p>
       </details>
 
       <details class="explainer-item">
         <summary>Differential</summary>
-        <p>A low-ownership player (under 10% here) who could gain you rank if they perform, since few other managers have them. This dashboard only calls out a differential when their underlying stats (xGI per 90) actually support it — being unpopular alone isn't a reason to pick someone.</p>
+        <p>A low-ownership player (under 10% here) who could gain you rank if they perform, since few other managers have them. This dashboard only calls out a differential when their expected points rank well for their position — being unpopular alone isn't a reason to pick someone.</p>
       </details>
 
       <details class="explainer-item">
         <summary>Clean sheet likelihood</summary>
-        <p>Blends a team's own recent defensive form (goals conceded per game, last 5) with their next opponent's recent attacking form (goals scored per game, last 5), with a small adjustment for home advantage. "Good chance," "Toss-up," and "Unlikely" are the three verdicts you'll see.</p>
+        <p>Each team gets an attack and defence rating from its players' expected goals (xG) and expected goals conceded (xGC) this season. For a fixture, those give an expected number of goals against, with a home/away adjustment, and the clean sheet chance is e<sup>−expected goals</sup>. The league average is roughly 25–30%, so "Good chance" is 35%+, "Toss-up" is 25–35%, and "Unlikely" is under 25%.</p>
       </details>
 
       <details class="explainer-item">
@@ -200,7 +205,7 @@
 
       <details class="explainer-item">
         <summary>Get / Monitor / Avoid and Keep / Monitor / Sell</summary>
-        <p>A heuristic score combining fixture run, nailed-minutes reliability, underlying stats, set-piece involvement, and injury/rotation flags. "Get" or "Keep" means the signals line up well right now — not a guarantee of returns. Use it as one input among several, not the final word.</p>
+        <p>Players are compared with regular starters in the same position on expected points over the next 5 gameweeks (nearer gameweeks count more). "Get"/"Keep" is the top 15%, "Avoid"/"Sell" is the bottom 30% or anyone flagged as a doubt, and everyone else is "Monitor". These labels don't consider price yet — a cheap bench player can show "Sell" even if they're doing their job.</p>
       </details>
 
       <details class="explainer-item">

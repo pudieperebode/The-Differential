@@ -7,26 +7,30 @@
 import {
   loadDashboardData,
   getSetPieceTakersFromPlayerData,
-  getUpcomingFixturesWithDifficulty,
-  getCleanSheetLikelihood,
   getElementSummary,
-  getSelectionVerdict,
+  getHistoryAgainstOpponent,
   getLeagueTable,
   getEntryInfo,
   getEntryPicks,
-  getPlayerRecommendation,
-  getTopRecommendationsByPosition,
   isGameweekLive,
-  getRealDifferentials,
-  getFixtureSwingPicks,
 } from './fpl-data.js';
+import {
+  buildModel,
+  getProjection,
+  getTopByPosition,
+  getDifferentials,
+  getFixtureSwingPicks,
+  getCaptainOptions,
+  getCleanSheetOutlook,
+  getNextGameweekVerdict,
+} from './model.js';
 import { initSound } from './sound.js';
 
 const STORAGE_KEY_NAME = 'fpl_dashboard_name';
 const STORAGE_KEY_TEAM_ID = 'fpl_dashboard_team_id';
 const STORAGE_KEY_THEME = 'fpl_dashboard_theme';
 
-let bootstrap, fixtures;
+let bootstrap, fixtures, model;
 let teamsById, playersByName;
 
 applyTheme(localStorage.getItem(STORAGE_KEY_THEME) || 'light');
@@ -62,7 +66,10 @@ function wireUpThemeToggle() {
 
 async function init() {
   try {
-    ({ bootstrap, fixtures } = await loadDashboardData());
+    let liveByEvent;
+    ({ bootstrap, fixtures, liveByEvent } = await loadDashboardData());
+    // Score every player once; all sections below read from this.
+    model = buildModel(bootstrap, fixtures, liveByEvent);
   } catch (err) {
     document.querySelector('.wrap').innerHTML =
       `<p class="empty-text">Couldn't load FPL data right now (${err.message}). Try refreshing.</p>`;
@@ -223,14 +230,28 @@ function startCountdown(deadline) {
 // Fixture difficulty ticker
 // ---------------------------------------------------------------------
 
+// One column per gameweek (not per fixture), so double gameweeks show two
+// stacked chips and blank gameweeks show an empty "—" slot.
 function renderFixtureTicker() {
   const container = document.getElementById('ticker-container');
   container.innerHTML = '';
 
+  if (!model.horizon.length) {
+    container.innerHTML = '<p class="empty-text">No upcoming gameweeks.</p>';
+    return;
+  }
+
+  const headerRow = document.createElement('div');
+  headerRow.className = 'ticker-row ticker-header';
+  headerRow.innerHTML = `<div class="ticker-team"></div><div class="ticker-fixtures">${
+    model.horizon.map((e) => `<div class="ticker-gw">GW${e}</div>`).join('')
+  }</div>`;
+  container.appendChild(headerRow);
+
   const sortedTeams = [...bootstrap.teams].sort((a, b) => a.name.localeCompare(b.name));
 
   for (const team of sortedTeams) {
-    const upcoming = getUpcomingFixturesWithDifficulty(team.id, fixtures, 5);
+    const byEvent = model.fixtureMap.get(team.id);
 
     const row = document.createElement('div');
     row.className = 'ticker-row';
@@ -243,12 +264,22 @@ function renderFixtureTicker() {
     const chipsEl = document.createElement('div');
     chipsEl.className = 'ticker-fixtures';
 
-    for (const fx of upcoming) {
-      const opponent = teamsById.get(fx.opponentId);
-      const chip = document.createElement('div');
-      chip.className = `fdr-chip fdr-${fx.difficulty}`;
-      chip.textContent = (opponent ? opponent.short_name : '?') + (fx.isHome ? '' : ' (a)');
-      chipsEl.appendChild(chip);
+    for (const eventId of model.horizon) {
+      const list = byEvent.get(eventId);
+      const cell = document.createElement('div');
+      cell.className = 'ticker-cell';
+
+      if (list.length === 0) {
+        cell.innerHTML = '<div class="fdr-chip fdr-blank" title="Blank gameweek">—</div>';
+      } else {
+        cell.innerHTML = list.map((fx) => {
+          const opponent = teamsById.get(fx.opponentId);
+          const label = (opponent ? opponent.short_name : '?') + (fx.isHome ? '' : ' (a)');
+          return `<div class="fdr-chip fdr-${fx.difficulty}">${label}</div>`;
+        }).join('');
+        if (list.length > 1) cell.classList.add('is-double');
+      }
+      chipsEl.appendChild(cell);
     }
 
     row.appendChild(chipsEl);
@@ -262,16 +293,17 @@ function renderFixtureTicker() {
 
 function renderDifferentials() {
   const container = document.getElementById('differentials-container');
-  const differentials = getRealDifferentials(bootstrap, fixtures, 8);
+  const differentials = getDifferentials(model, 8);
 
   if (differentials.length === 0) {
     container.innerHTML = '<p class="empty-text">No differentials with strong enough underlying stats yet — check back as the season builds up sample size.</p>';
     return;
   }
 
-  container.innerHTML = differentials.map(({ player, recommendation }) => {
+  container.innerHTML = differentials.map((recommendation) => {
+    const { player } = recommendation;
     const team = teamsById.get(player.team);
-    const reason = recommendation.reasons[0] || `${player.selected_by_percent}% owned, xGI/90 ${player.expected_goal_involvements_per_90}`;
+    const reason = recommendation.reasons[0] || '';
     return `
       <div class="rec-item clickable-player" data-player-id="${player.id}">
         <div class="rec-item-header">
@@ -334,22 +366,22 @@ function renderCleanSheetWatch() {
   const sortedTeams = [...bootstrap.teams].sort((a, b) => a.name.localeCompare(b.name));
 
   for (const team of sortedTeams) {
-    const result = getCleanSheetLikelihood(team.id, fixtures);
+    const result = getCleanSheetOutlook(model, team.id);
     if (!result) continue;
-
-    const opponent = teamsById.get(result.opponentId);
 
     const card = document.createElement('div');
     card.className = 'verdict-card';
 
     const tagClass = result.verdict === 'Good chance' ? 'verdict-good'
-      : result.verdict === 'Toss-up' ? 'verdict-pending'
       : result.verdict === 'Unlikely' ? 'verdict-risk'
       : 'verdict-pending';
 
-    const detail = result.ownForm.avgGoalsConceded != null
-      ? `Conceding <span class="num">${result.ownForm.avgGoalsConceded.toFixed(1)}</span>/game recently, vs ${opponent ? opponent.name : 'their next opponent'} scoring <span class="num">${result.opponentForm.avgGoalsScored.toFixed(1)}</span>/game. ${result.isHome ? 'Home fixture.' : 'Away fixture.'}${result.isSmallSample ? ' (Small sample — early season.)' : ''}`
-      : 'Not enough finished matches yet to assess.';
+    const detail = result.fixtures.length
+      ? result.fixtures.map((fx) => {
+        const opponent = teamsById.get(fx.opponentId);
+        return `<span class="num">${Math.round(fx.pCleanSheet * 100)}%</span> vs ${opponent ? opponent.name : '?'} (${fx.isHome ? 'home' : 'away'}) — expected to concede <span class="num">${fx.goalsAgainst.toFixed(2)}</span>.`;
+      }).join(' ') + (result.fixtures.length > 1 ? ' Double gameweek.' : '')
+      : `No fixture in GW ${result.eventId}.`;
 
     card.innerHTML = `
       <div class="verdict-header">
@@ -404,21 +436,37 @@ async function handleLookup() {
     return;
   }
 
-  const result = getSelectionVerdict(player, summary, bootstrap, fixtures);
-  const opponentName = result.opponentTeam ? result.opponentTeam.name : 'their next opponent';
+  const result = getNextGameweekVerdict(model, player.id);
+  const projection = result.projection;
+  const nextGw = projection && projection.byEvent[0];
 
   const tagClass = result.verdict === 'Strong pick' ? 'verdict-mid'
     : result.verdict === 'Reasonable pick' ? 'verdict-good'
     : result.verdict === 'Risky pick' ? 'verdict-risk'
     : 'verdict-pending';
 
-  let detail;
-  if (result.opponentHistory && !result.opponentHistory.isSmallSample) {
-    const t = result.opponentHistory.totals;
-    detail = `Vs ${opponentName} this season: <span class="num">${t.goals}</span> goals, <span class="num">${t.assists}</span> assists in <span class="num">${t.minutes}</span> mins across <span class="num">${result.opponentHistory.matchCount}</span> matches. ${result.isHome ? 'Home fixture.' : 'Away fixture.'}`;
-  } else {
-    detail = `Not enough matches vs ${opponentName} yet this season to judge reliably — the API also doesn't expose opponent-level detail for past seasons, so this only covers the current campaign.`;
+  const parts = [];
+  if (nextGw && nextGw.fixtureCount > 0) {
+    const opponents = nextGw.fixtures.map(({ fx }) => {
+      const o = teamsById.get(fx.opponentId);
+      return `${o ? o.name : '?'} (${fx.isHome ? 'home' : 'away'})`;
+    }).join(' and ');
+    parts.push(`GW ${nextGw.eventId} vs ${opponents}: <span class="num">${projection.xPtsNext.toFixed(1)}</span> expected points (FPL's own estimate: <span class="num">${escapeHtml(player.ep_next ?? '—')}</span>).`);
+    if (result.percentile != null) {
+      parts.push(`That's better than ${Math.round(result.percentile * 100)}% of regular ${projection.pos === 'GKP' ? 'goalkeepers' : projection.pos === 'DEF' ? 'defenders' : projection.pos === 'MID' ? 'midfielders' : 'forwards'} this gameweek.`);
+    }
+    if (projection.isFlagged) parts.push(escapeHtml(projection.reasons[0]));
+
+    // Head-to-head is shown for interest only - one or two matches is too
+    // small a sample to move the verdict.
+    const firstOpponentId = nextGw.fixtures[0].fx.opponentId;
+    const h2h = getHistoryAgainstOpponent(summary, firstOpponentId);
+    if (h2h.matchCount > 0) {
+      const t = h2h.totals;
+      parts.push(`<span class="muted">For interest: <span class="num">${t.goals}</span>G <span class="num">${t.assists}</span>A in <span class="num">${t.minutes}</span> mins vs them this season (too small a sample to count).</span>`);
+    }
   }
+  const detail = parts.join(' ') || 'No upcoming fixture to assess.';
 
   const playerTeam = teamsById.get(player.team);
 
@@ -439,20 +487,21 @@ async function handleLookup() {
 
 function renderFixtureSwingPicks() {
   const container = document.getElementById('fixture-swing-container');
-  const swings = getFixtureSwingPicks(bootstrap, fixtures, 3, 2, 2);
+  const swings = getFixtureSwingPicks(model, 3, 2, 2);
 
   if (swings.length === 0) {
-    container.innerHTML = '<p class="empty-text">No team currently has 3 straight easy fixtures lined up.</p>';
+    container.innerHTML = '<p class="empty-text">No team currently has 3 straight easy gameweeks lined up.</p>';
     return;
   }
 
   container.innerHTML = swings.map(({ team, players }) => {
-    const playerRows = players.map(({ player, recommendation }) => `
-      <div class="rec-item clickable-player" data-player-id="${player.id}">
+    const playerRows = players.map((recommendation) => `
+      <div class="rec-item clickable-player" data-player-id="${recommendation.player.id}">
         <div class="rec-item-header">
-          <span class="rec-item-name">${player.web_name}</span>
+          <span class="rec-item-name">${recommendation.player.web_name}</span>
           <span class="rec-tag ${tagClassFor(recommendation.tag)}">${recommendation.tag}</span>
         </div>
+        <div class="rec-item-reason">${recommendation.reasons.find((r) => r.includes('xPts')) || ''}</div>
       </div>
     `).join('');
 
@@ -485,12 +534,13 @@ function renderRecommendations() {
   ];
 
   for (const pos of positions) {
-    const top = getTopRecommendationsByPosition(bootstrap, fixtures, pos.id, 4);
+    const top = getTopByPosition(model, pos.id, 4);
 
     const block = document.createElement('div');
     block.className = 'rec-position-block';
 
-    const itemsHtml = top.map(({ player, recommendation }) => {
+    const itemsHtml = top.map((recommendation) => {
+      const { player } = recommendation;
       const team = teamsById.get(player.team);
       const topReason = recommendation.reasons[0] || '';
       return `
@@ -588,26 +638,21 @@ async function loadAndRenderSquad(container, teamId) {
   const elementTypeNames = { 1: 'GKP', 2: 'DEF', 3: 'MID', 4: 'FWD' };
   const squadTagLabel = { Get: 'Keep', Monitor: 'Monitor', Avoid: 'Sell' };
 
-  // Top 3 captaincy candidates among the starting XI (positions 1-11) -
-  // giving a real choice to weigh, not just one dictated pick.
-  const captainCandidates = picksData.picks
-    .filter((pick) => pick.position <= 11)
-    .map((pick) => {
-      const player = bootstrap.elements.find((p) => p.id === pick.element);
-      return { player, recommendation: getPlayerRecommendation(player, bootstrap, fixtures) };
-    })
-    .sort((a, b) => b.recommendation.score - a.recommendation.score)
-    .slice(0, 3);
+  // Captaincy is a one-gameweek decision, so rank the starting XI by
+  // next-GW expected points only (a double gameweek counts both games).
+  const starterIds = picksData.picks.filter((pick) => pick.position <= 11).map((pick) => pick.element);
+  const captainCandidates = getCaptainOptions(model, starterIds, 3);
 
   const playerRows = picksData.picks.map((pick) => {
-    const player = bootstrap.elements.find((p) => p.id === pick.element);
+    const rec = getProjection(model, pick.element);
+    if (!rec) return '';
+    const { player } = rec;
     const team = teamsById.get(player.team);
     const isBench = pick.position > 11;
     const captainTag = pick.is_captain ? '<span class="squad-captain-badge">C</span>'
       : pick.is_vice_captain ? '<span class="squad-captain-badge">VC</span>' : '';
 
-    const rec = getPlayerRecommendation(player, bootstrap, fixtures);
-    const squadTag = `<span class="rec-tag ${tagClassFor(rec.tag)}" style="margin-left:auto">${squadTagLabel[rec.tag]}</span>`;
+    const squadTag = `<span class="rec-tag ${tagClassFor(rec.tag)}">${squadTagLabel[rec.tag]}</span>`;
 
     return `
       <div class="squad-player clickable-player${isBench ? ' is-bench' : ''}" data-player-id="${player.id}">
@@ -615,26 +660,33 @@ async function loadAndRenderSquad(container, teamId) {
         ${badgeImgHtml(team)}
         <span class="squad-player-name">${player.web_name}</span>
         ${captainTag}
+        <span class="squad-xpts num" title="Expected points next gameweek">${rec.xPtsNext.toFixed(1)}</span>
         ${squadTag}
       </div>
     `;
   }).join('');
 
-  const captainRowsHtml = captainCandidates.map(({ player, recommendation }, i) => {
+  const captainRowsHtml = captainCandidates.map((rec, i) => {
+    const { player } = rec;
     const team = teamsById.get(player.team);
-    const reason = recommendation.reasons[0] || 'Solid all-round signal';
+    const next = rec.byEvent[0];
+    const opponents = next ? next.fixtures.map(({ fx }) => {
+      const o = teamsById.get(fx.opponentId);
+      return `${o ? o.short_name : '?'}${fx.isHome ? ' (h)' : ' (a)'}`;
+    }).join(' + ') : '';
+    const extra = next && next.fixtureCount > 1 ? ' · double gameweek' : '';
     return `
       <div class="captain-option-row">
         <span class="captain-option-rank">${i + 1}</span>
         ${badgeImgHtml(team)}
         <span class="captain-option-name">${player.web_name}</span>
-        <span class="captain-option-reason">${reason}</span>
+        <span class="captain-option-reason">${rec.xPtsNext.toFixed(1)} xPts vs ${opponents}${extra}</span>
       </div>
     `;
   }).join('');
 
   const captainCalloutHtml = captainCandidates.length
-    ? `<div class="captain-callout"><div class="captain-callout-label">Captain options — ranked, but the call is yours</div>${captainRowsHtml}</div>`
+    ? `<div class="captain-callout"><div class="captain-callout-label">Captain options for GW ${model.nextEventId} — ranked by expected points, but the call is yours</div>${captainRowsHtml}</div>`
     : '';
 
   container.innerHTML = `
@@ -685,7 +737,8 @@ async function openPlayerModal(playerId) {
   const overlay = document.getElementById('player-modal-overlay');
   const body = document.getElementById('modal-body');
   const team = teamsById.get(player.team);
-  const rec = getPlayerRecommendation(player, bootstrap, fixtures);
+  const rec = getProjection(model, playerId);
+  if (!rec) return;
 
   const priceStr = `£${(player.now_cost / 10).toFixed(1)}m`;
   const setPieceRoles = [];
@@ -717,6 +770,14 @@ async function openPlayerModal(playerId) {
       <div class="modal-stat"><div class="modal-stat-label">${isGoalkeeper ? 'Saves /90' : 'xGI /90'}</div><div class="modal-stat-value">${isGoalkeeper ? (player.saves && player.minutes ? (player.saves / (player.minutes / 90)).toFixed(2) : '—') : (player.expected_goal_involvements_per_90 ?? '—')}</div></div>
     </div>
 
+    <div class="modal-section-title">Expected points</div>
+    <div class="modal-stat-grid">
+      <div class="modal-stat"><div class="modal-stat-label">Next GW</div><div class="modal-stat-value">${rec.xPtsNext.toFixed(1)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-label">Next ${model.horizon.length} GWs</div><div class="modal-stat-value">${rec.xPtsHorizon.toFixed(1)}</div></div>
+      <div class="modal-stat"><div class="modal-stat-label">FPL's estimate</div><div class="modal-stat-value">${escapeHtml(player.ep_next ?? '—')}</div></div>
+    </div>
+    <div class="xpts-by-gw">${rec.byEvent.map((e) => `<span class="xpts-gw${e.fixtureCount === 0 ? ' is-blank' : e.fixtureCount > 1 ? ' is-double' : ''}">GW${e.eventId} <span class="num">${e.xPts.toFixed(1)}</span></span>`).join('')}</div>
+
     <div class="modal-section-title">Recommendation</div>
     <span class="rec-tag ${tagClassFor(rec.tag)}">${rec.tag}</span>
     <ul class="modal-reasons">
@@ -733,18 +794,27 @@ async function openPlayerModal(playerId) {
 
   // Opponent history needs an extra fetch (element-summary), so it loads
   // in after the rest of the modal is already visible.
+  const nextFx = rec.byEvent[0] && rec.byEvent[0].fixtures[0];
+  if (!nextFx) {
+    const detailEl = document.getElementById('modal-opponent-detail');
+    detailEl.textContent = 'No fixture next gameweek.';
+    detailEl.className = 'verdict-detail';
+    return;
+  }
+
   try {
     const summary = await getElementSummary(playerId);
-    const verdict = getSelectionVerdict(player, summary, bootstrap, fixtures);
-    const opponentName = verdict.opponentTeam ? verdict.opponentTeam.name : 'their next opponent';
+    const opponent = teamsById.get(nextFx.fx.opponentId);
+    const opponentName = opponent ? opponent.name : 'their next opponent';
+    const h2h = getHistoryAgainstOpponent(summary, nextFx.fx.opponentId);
     const detailEl = document.getElementById('modal-opponent-detail');
     if (!detailEl) return; // modal may have been closed already
 
-    if (verdict.opponentHistory && !verdict.opponentHistory.isSmallSample) {
-      const t = verdict.opponentHistory.totals;
-      detailEl.textContent = `Vs ${opponentName} this season: ${t.goals} goals, ${t.assists} assists in ${t.minutes} mins across ${verdict.opponentHistory.matchCount} matches.`;
+    if (h2h.matchCount > 0) {
+      const t = h2h.totals;
+      detailEl.textContent = `Vs ${opponentName} this season: ${t.goals} goals, ${t.assists} assists in ${t.minutes} mins across ${h2h.matchCount} match${h2h.matchCount === 1 ? '' : 'es'}. Shown for interest - too small a sample to affect the recommendation.`;
     } else {
-      detailEl.textContent = `Not enough matches vs ${opponentName} yet this season to judge reliably.`;
+      detailEl.textContent = `Hasn't faced ${opponentName} yet this season.`;
     }
     detailEl.className = 'verdict-detail';
   } catch (err) {
