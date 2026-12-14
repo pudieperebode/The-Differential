@@ -1,0 +1,44 @@
+# Saves the model's predictions before each gameweek deadline and scores
+# them once the gameweek is final. See tools/track-record.mjs.
+name: Track record
+
+on:
+  schedule:
+    - cron: '17 * * * *' # hourly; the script decides whether anything is due
+  workflow_dispatch: # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: track-record
+  cancel-in-progress: false
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Save predictions or score results
+        id: track
+        run: node tools/track-record.mjs
+
+      - name: Commit any changes
+        env:
+          MESSAGE: ${{ steps.track.outputs.message }}
+        run: |
+          if [ -n "$(git status --porcelain track-record)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add track-record
+            git commit -m "Track record: $MESSAGE"
+            git push
+          else
+            echo "No changes"
+          fi
