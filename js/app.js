@@ -39,6 +39,7 @@ import {
   getNextGameweekVerdict,
 } from './model.js';
 import { initSound } from './sound.js';
+import { openSharePreview } from './share.js';
 
 const STORAGE_KEY_NAME = 'fpl_dashboard_name';
 const STORAGE_KEY_TEAM_ID = 'fpl_dashboard_team_id';
@@ -49,6 +50,9 @@ const PAGES = ['dashboard', 'table', 'guide'];
 let currentPage = null;
 
 let bootstrap, fixtures, model;
+
+// The latest picks for each shareable section, ready to turn into an image.
+const shareCards = {};
 let teamsById, playersByName;
 
 // (Startup runs at the very bottom of this file, once every setting and
@@ -189,10 +193,40 @@ async function init() {
     populatePlayerList();
     wireUpLookup();
     wireUpPlayerModal();
+    wireUpShareButtons();
   } finally {
     // Always reveal the page, even if one section failed to render.
     hideLoader();
   }
+}
+
+// ---------------------------------------------------------------------
+// Share images
+// ---------------------------------------------------------------------
+
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>';
+
+// Stores a section's picks for its Share button and shows the button.
+// The chip planner's button is drawn with its card, so it skips the reveal.
+function setShareCard(key, card, revealButton = true) {
+  const gw = model.nextEventId;
+  shareCards[key] = {
+    kicker: gw ? `Gameweek ${gw}` : 'The Differential',
+    filename: `the-differential${gw ? `-gw${gw}` : ''}-${key}.png`,
+    ...card,
+  };
+  if (!revealButton) return;
+  const button = document.querySelector(`.share-button[data-share="${key}"]`);
+  if (button) button.hidden = false;
+}
+
+function wireUpShareButtons() {
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('.share-button');
+    if (!button) return;
+    const card = shareCards[button.dataset.share];
+    if (card) openSharePreview(card, button);
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -401,6 +435,20 @@ function renderDifferentials() {
 
   const positionLabel = { GKP: 'GKP', DEF: 'DEF', MID: 'MID', FWD: 'FWD' };
 
+  setShareCard('differentials', {
+    title: 'Differentials Watch',
+    subtitle: 'Under 10% owned, backed by the numbers',
+    groups: [{
+      rows: differentials.slice(0, 5).map(({ player, pos, evidence }) => ({
+        name: player.web_name,
+        pill: `${player.selected_by_percent}% owned`,
+        sub: `${teamsById.get(player.team)?.short_name ?? ''} · ${pos} · ${formatPrice(player.now_cost)} · ${evidence.xPtsHorizon.toFixed(1)} xPts next ${evidence.horizonGws}`,
+        note: evidence.signal,
+        noteType: evidence.signalType,
+      })),
+    }],
+  });
+
   container.innerHTML = differentials.map((pick) => {
     const { player, evidence } = pick;
     const team = teamsById.get(player.team);
@@ -600,6 +648,21 @@ function renderFixtureSwingPicks() {
     return;
   }
 
+  setShareCard('swing', {
+    title: 'Fixture Swing Picks',
+    subtitle: 'Kindest runs over the next 3 gameweeks, judged on expected goals',
+    groups: swings.map(({ team, players, ease }) => ({
+      heading: team.name,
+      headingRight: `${Math.round((ease - 1) * 100)}% easier`,
+      rows: players.map((rec) => ({
+        name: rec.player.web_name,
+        pill: rec.tag,
+        pillStyle: rec.tag,
+        note: rec.reasons.find((r) => r.includes('xPts')) || '',
+      })),
+    })),
+  });
+
   container.innerHTML = swings.map(({ team, players, ease }) => {
     const playerRows = players.map((recommendation) => `
       <div class="rec-item clickable-player" data-player-id="${recommendation.player.id}">
@@ -639,8 +702,10 @@ function renderRecommendations() {
     { id: 4, label: 'Forwards' },
   ];
 
+  const topPicks = [];
   for (const pos of positions) {
     const top = getTopByPosition(model, pos.id, 4);
+    if (top[0]) topPicks.push({ rec: top[0], label: pos.label.replace(/s$/, '') });
 
     const block = document.createElement('div');
     block.className = 'rec-position-block';
@@ -663,6 +728,20 @@ function renderRecommendations() {
     block.innerHTML = `<div class="rec-position-label">${pos.label}</div>${itemsHtml}`;
     container.appendChild(block);
   }
+
+  setShareCard('targets', {
+    title: 'Players to Target',
+    subtitle: `Top pick in each position, on expected points over the next ${model.horizon.length} gameweeks`,
+    groups: [{
+      rows: topPicks.map(({ rec, label }) => ({
+        name: rec.player.web_name,
+        pill: rec.tag,
+        pillStyle: rec.tag,
+        sub: `${label} · ${teamsById.get(rec.player.team)?.short_name ?? ''} · ${formatPrice(rec.player.now_cost)}`,
+        note: rec.reasons[0] || '',
+      })),
+    }],
+  });
 }
 
 // ---------------------------------------------------------------------
@@ -832,7 +911,7 @@ async function loadAndRenderSquad(container, teamId) {
     ${freeHitNote}
     ${captainCalloutHtml}
     ${renderTransferCard(squadIds, bank, sellingPrices, freeTransfers, transfers)}
-    ${renderChipCard(squadIds, history)}
+    ${renderChipCard(squadIds, history, entryInfo.name)}
     <div class="squad-grid">${playerRows}</div>
   `;
 
@@ -891,7 +970,7 @@ function renderTransferCard(squadIds, bank, sellingPrices, freeTransfers, transf
 // Chip planner
 // ---------------------------------------------------------------------
 
-function renderChipCard(squadIds, history) {
+function renderChipCard(squadIds, history, teamName) {
   if (!history) return '';
   const plans = planChips(model, squadIds, bootstrap, history);
   if (!plans.length) return '';
@@ -899,6 +978,24 @@ function renderChipCard(squadIds, history) {
   const available = plans.filter((p) => !p.used);
   const used = plans.filter((p) => p.used);
   const expiry = available[0] ? available[0].expiry : '';
+
+  if (available.length) {
+    setShareCard('chips', {
+      title: 'My chip plan',
+      subtitle: teamName ? `${teamName} · ${expiry}` : expiry,
+      groups: [{
+        rows: available.map((p) => ({
+          name: p.label,
+          pill: p.bestEventId ? `Best: GW${p.bestEventId}` : '',
+          note: p.detail,
+          noteLines: 3,
+        })),
+      }],
+    }, false);
+  }
+  const shareButton = available.length
+    ? `<button class="share-button" type="button" data-share="chips" aria-label="Share my chip plan as an image">${SHARE_ICON}Share</button>`
+    : '';
 
   const rows = available.map((p) => `
     <div class="chip-row">
@@ -910,7 +1007,7 @@ function renderChipCard(squadIds, history) {
 
   return `
     <div class="tool-card">
-      <div class="tool-card-label">Chip planner</div>
+      <div class="tool-card-head"><div class="tool-card-label">Chip planner</div>${shareButton}</div>
       ${available.length ? `<p class="tool-advice">${expiry}</p>${rows}` : '<p class="tool-advice">All chips for this half of the season are used.</p>'}
       ${used.length ? `<p class="tool-footnote">Already used: ${used.map((p) => p.label).join(', ')}.</p>` : ''}
       <p class="tool-footnote">Based on your current squad's expected points for the next ${model.horizon.length} gameweeks. Transfers you make will change the picture.</p>
