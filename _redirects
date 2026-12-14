@@ -1,0 +1,7 @@
+# Netlify rules. These folders hold tooling and raw data that live on
+# GitHub only; don't serve them on the site.
+/track-record     /not-found  404!
+/track-record/*   /not-found  404!
+/tools            /not-found  404!
+/tools/*          /not-found  404!
+/.github/*        /not-found  404!
