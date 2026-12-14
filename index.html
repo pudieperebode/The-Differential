@@ -322,6 +322,20 @@
   <script type="module" src="js/app.js"></script>
   <!-- Visitor counts (GoatCounter: no cookies, no personal data).
        Links tagged ?ref=name show up as that source in the stats. -->
+  <script>
+    // Read the ?ref= tag for GoatCounter, then take it out of the address
+    // bar, so a link a visitor copies and shares isn't counted as the post.
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var ref = params.get('ref') || params.get('utm_source');
+      if (!ref) return;
+      window.goatcounter = { referrer: ref };
+      params.delete('ref');
+      params.delete('utm_source');
+      var query = params.toString();
+      history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    })();
+  </script>
   <script data-goatcounter="https://differentialfpl.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
