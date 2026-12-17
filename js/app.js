@@ -190,6 +190,7 @@ async function init() {
     renderFixtureSwingPicks();
     renderPriceWatch(); // re-rendered with your squad highlighted once it loads
     renderMySquad();
+    if (localStorage.getItem(STORAGE_KEY_TEAM_ID)) trackEvent('returning-user', 'Returning user (team already saved)');
     populatePlayerList();
     wireUpLookup();
     wireUpPlayerModal();
@@ -220,12 +221,40 @@ function setShareCard(key, card, revealButton = true) {
   if (button) button.hidden = false;
 }
 
+// ---------------------------------------------------------------------
+// Usage counts (GoatCounter events)
+// ---------------------------------------------------------------------
+//
+// Counts that something happened - a team ID saved, a Share button tapped -
+// and nothing else: the team ID and name never leave the browser.
+// GoatCounter's script loads in the background, so wait a little for it;
+// if it never arrives (e.g. an ad blocker), the count is just skipped.
+
+function trackEvent(name, title) {
+  let tries = 0;
+  const attempt = () => {
+    const gc = window.goatcounter;
+    if (gc && typeof gc.count === 'function') {
+      try {
+        gc.count({ path: name, title, event: true });
+      } catch {
+        /* counting must never break the page */
+      }
+      return;
+    }
+    if (++tries < 20) setTimeout(attempt, 500);
+  };
+  attempt();
+}
+
 function wireUpShareButtons() {
   document.addEventListener('click', (event) => {
     const button = event.target.closest('.share-button');
     if (!button) return;
     const card = shareCards[button.dataset.share];
-    if (card) openSharePreview(card, button);
+    if (!card) return;
+    trackEvent(`share-${button.dataset.share}`, `Share image: ${card.title}`);
+    openSharePreview(card, button);
   });
 }
 
@@ -790,7 +819,10 @@ function renderSquadSetupForm(container, existingName, existingTeamId) {
     const teamIdVal = document.getElementById('setup-team-id').value.trim();
 
     if (nameVal) localStorage.setItem(STORAGE_KEY_NAME, nameVal);
-    if (teamIdVal) localStorage.setItem(STORAGE_KEY_TEAM_ID, teamIdVal);
+    if (teamIdVal) {
+      localStorage.setItem(STORAGE_KEY_TEAM_ID, teamIdVal);
+      trackEvent('team-id-entered', 'Team ID entered');
+    }
 
     renderGreeting();
     renderMySquad();
