@@ -1,6 +1,6 @@
 # Track record
 
-How accurate is [The Differential](https://the-differential.netlify.app)'s expected points model? Every gameweek, a few hours before the deadline, its predictions for every player are saved here, next to FPL's own estimate. After the gameweek they're compared with the points players actually scored.
+How accurate is [The Differential](https://the-differential.netlify.app)'s expected points model? Every gameweek, in the 24 hours before the deadline, its predictions for every player are saved here, next to FPL's own estimate. After the gameweek they're compared with the points players actually scored.
 
 Each file's history on GitHub shows it was saved before the deadline. This page is updated automatically.
 

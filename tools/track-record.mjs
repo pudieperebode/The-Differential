@@ -38,9 +38,11 @@ const {
   getFixtureSwingPicks, getCaptainOptions,
 } = await import('../js/model.js');
 
-// Save the snapshot once the deadline is this close, so it reflects late
-// team news. The workflow runs hourly, so this gives a few chances.
-const SNAPSHOT_WINDOW_HOURS = 3;
+// Start saving this long before the deadline, and refresh the snapshot on
+// every run until the deadline, so the last run before kick-off wins.
+// GitHub often runs "hourly" jobs only every 4-7 hours when it's busy, so
+// the window has to be wide enough to always catch a few runs.
+const SNAPSHOT_WINDOW_HOURS = 24;
 // A player counts towards accuracy if either forecast expected him to
 // score at least this much - decided before kick-off, so neither side can
 // be flattered by leaving out players afterwards.
@@ -190,7 +192,7 @@ function buildSummary(snapshots) {
 
   return `# Track record
 
-How accurate is [The Differential](https://the-differential.netlify.app)'s expected points model? Every gameweek, a few hours before the deadline, its predictions for every player are saved here, next to FPL's own estimate. After the gameweek they're compared with the points players actually scored.
+How accurate is [The Differential](https://the-differential.netlify.app)'s expected points model? Every gameweek, in the 24 hours before the deadline, its predictions for every player are saved here, next to FPL's own estimate. After the gameweek they're compared with the points players actually scored.
 
 Each file's history on GitHub shows it was saved before the deadline. This page is updated automatically.
 
@@ -228,11 +230,12 @@ async function main() {
     const hoursLeft = (Date.parse(next.deadline_time) - Date.now()) / 3.6e6;
     const file = fileFor(next.id);
     const due = FORCE_SNAPSHOT || (hoursLeft > 0 && hoursLeft <= SNAPSHOT_WINDOW_HOURS);
-    if (due && !(await readJson(file))) {
+    const existing = await readJson(file);
+    if (due && !(existing && existing.results)) {
       await writeJson(file, buildSnapshot(bootstrap, model, next));
-      changes.push(`GW${next.id} predictions saved`);
+      changes.push(`GW${next.id} predictions ${existing ? 'refreshed' : 'saved'} (${hoursLeft.toFixed(1)}h before deadline)`);
     } else {
-      console.log(`GW${next.id}: deadline in ${hoursLeft.toFixed(1)}h, ${due ? 'already saved' : 'not due yet'}`);
+      console.log(`GW${next.id}: deadline in ${hoursLeft.toFixed(1)}h, ${due ? 'already scored' : 'not due yet'}`);
     }
   }
 
