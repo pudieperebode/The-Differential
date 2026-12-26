@@ -10,7 +10,7 @@ No gameweeks have been scored yet. The first results appear once a tracked gamew
 
 | Gameweek | Players counted | Model: average miss | FPL: average miss | Closer | Model's top 20: average points vs all counted | Captain pick |
 |---|---|---|---|---|---|---|
-| GW17 | saved 2026-12-26 01:16 UTC | waiting for results | | | | |
+| GW17 | saved 2026-12-26 07:24 UTC | waiting for results | | | | |
 
 ## How it's scored
 
